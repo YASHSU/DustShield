@@ -57,7 +57,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   ? 'border-yellow-500/20 bg-yellow-500/10'
                   : t.type === 'error' || t.type === 'critical'
                   ? 'border-destructive/20 bg-destructive/10'
-                  : 'border-white/10 bg-[#0E1528]/80'
+                  : 'border-white/10 bg-muted/80'
               }`}
             >
               <div className="mt-0.5 shrink-0">
@@ -74,7 +74,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               </div>
               <button
                 onClick={() => dismiss(t.id)}
-                className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground hover:bg-white/5 rounded-md transition-colors"
+                className="shrink-0 p-0.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>

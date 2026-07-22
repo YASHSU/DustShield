@@ -14,6 +14,19 @@ export interface AQIReading {
   pollutants: PollutantBreakdown;
   stationName: string;
   timestamp: string;
+  coordinates?: [number, number];
+  stationId?: string;
+}
+
+export interface CityLocation {
+  id: string;
+  name: string;
+  state: string;
+  latitude: number;
+  longitude: number;
+  zoom: number;
+  pollutionBoard?: string;
+  hasDetailedData?: boolean;
 }
 
 export interface WeatherData {

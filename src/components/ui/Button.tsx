@@ -15,7 +15,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         variantClasses = 'bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 focus-visible:ring-gray-900';
         break;
       case 'cta':
-        variantClasses = 'bg-gray-900 text-white hover:bg-gray-800 uppercase tracking-widest font-semibold focus-visible:ring-gray-900';
+        variantClasses = 'bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 uppercase tracking-widest font-semibold focus-visible:ring-gray-900 dark:focus-visible:ring-white';
         break;
       case 'secondary':
         variantClasses = 'bg-muted text-foreground hover:bg-muted/80 focus-visible:ring-ring';
@@ -24,10 +24,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         variantClasses = 'bg-secondary text-secondary-foreground hover:bg-secondary/90 focus-visible:ring-secondary';
         break;
       case 'outline':
-        variantClasses = 'border border-border bg-transparent hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring';
+        variantClasses = 'border border-border bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring';
         break;
       case 'ghost':
-        variantClasses = 'bg-transparent hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring';
+        variantClasses = 'bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring';
         break;
       case 'destructive':
         variantClasses = 'bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive';

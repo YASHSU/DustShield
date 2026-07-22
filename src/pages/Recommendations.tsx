@@ -1,40 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
+import { Card, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { fetchLiveWeather, fetchLiveAQI } from '../api/environmentalService';
-import { WeatherData, AQIReading, Recommendation } from '../types';
-import { Sparkles, Wind, Droplets, ShieldAlert, CheckCircle, RefreshCw, Navigation, Play, AlertCircle } from 'lucide-react';
+import { FetchingIndicator } from '../components/ui/FetchingIndicator';
+import { Recommendation } from '../types';
+import { RefreshCw, Play, AlertCircle } from 'lucide-react';
 import { useToast } from '../components/ui/Toast';
+import { useLocationContext } from '../context/LocationContext';
+import { useEnvironmentalData } from '../hooks/useEnvironmentalData';
 
 export const Recommendations: React.FC = () => {
   const { toast } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [weather, setWeather] = useState<WeatherData | null>(null);
-  const [aqiList, setAqiList] = useState<AQIReading[]>([]);
+  const { selectedCity, isIndiaOverview } = useLocationContext();
+  const regionLabel = isIndiaOverview ? 'India' : selectedCity.name;
+  const { weather, aqiList, isInitialLoading, isFetching, refetchAll } = useEnvironmentalData();
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
 
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [weatherRes, aqiRes] = await Promise.all([
-        fetchLiveWeather(),
-        fetchLiveAQI()
-      ]);
-      setWeather(weatherRes.current);
-      setAqiList(aqiRes);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  // Compute dynamic recommendations using deterministic rules
   useEffect(() => {
     if (!weather || aqiList.length === 0) return;
 
@@ -50,10 +31,10 @@ export const Recommendations: React.FC = () => {
       list.push({
         id: 'rec_sprinkle',
         title: 'Active Water Sprinkling Directive',
-        description: `Corridor dry winds are peaking at ${windSpeed} km/h with low humidity (${humidity}%). Fine aggregates are subject to extreme shearing.`,
+        description: `Dry winds peaking at ${windSpeed} km/h with low humidity (${humidity}%) in ${regionLabel}. Fine particulates are subject to extreme dispersion.`,
         severity: 'critical',
         estimatedReduction: 22,
-        actionableStep: 'Initiate continuous water misting tankers along NH-53 Siltara-Urla sections immediately.',
+        actionableStep: `Initiate water misting and dust suppression along major roadways in ${regionLabel} immediately.`,
         category: 'Road'
       });
     } else {
@@ -63,30 +44,30 @@ export const Recommendations: React.FC = () => {
         description: 'Atmospheric moisture levels are stable. Maintain standard sprinkling rosters.',
         severity: 'info',
         estimatedReduction: 8,
-        actionableStep: 'Schedule routine water spraying at Tatibandh bypass terminals.',
+        actionableStep: `Schedule routine water spraying at high-traffic junctions in ${regionLabel}.`,
         category: 'Road'
       });
     }
 
-    // Rule 2: Westerly winds blowing dust towards Raipur
-    if (windDirection >= 240 && windDirection <= 310) {
+    // Rule 2: Strong winds — dust dispersion risk
+    if (windSpeed > 20) {
       list.push({
         id: 'rec_ash_delay',
-        title: 'Suspend Fly Ash Haulage',
-        description: `Westerly wind vector (${windDirection}°) detected, blowing slag and fly ash dust directly towards Raipur residential sectors.`,
+        title: 'Reduce Open-Air Industrial Activity',
+        description: `Strong wind vector (${windDirection}°) at ${windSpeed} km/h detected in ${regionLabel}. Particulate matter may carry downwind into residential areas.`,
         severity: 'critical',
         estimatedReduction: 14,
-        actionableStep: 'Delay fly ash transport dispatch from Siltara boilers to cement plants until evening (after 20:00).',
+        actionableStep: `Delay open cargo transport and construction dust-generating activities in ${regionLabel} until wind speeds subside.`,
         category: 'Wind'
       });
     } else {
       list.push({
         id: 'rec_ash_divert',
-        title: 'Route Fly Ash through Northern bypass',
-        description: `Winds are stable (${windDirection}°). Ensure full covers on slag and ash haulers.`,
+        title: 'Enforce Vehicle Emission Controls',
+        description: `Winds are moderate (${windDirection}°). Ensure compliance on industrial and heavy vehicle emissions in ${regionLabel}.`,
         severity: 'warning',
         estimatedReduction: 10,
-        actionableStep: 'Enforce strict compliance check on tarpaulin covers at the Siltara loading terminal.',
+        actionableStep: `Conduct emission compliance checks at major transit points in ${regionLabel}.`,
         category: 'Wind'
       });
     }
@@ -96,20 +77,20 @@ export const Recommendations: React.FC = () => {
       list.push({
         id: 'rec_speed_cap',
         title: 'Speed Restrictions Enforced',
-        description: `Corridor average AQI has crossed safe limits at ${avgAQI}. Turbulent drag correlates exponentially with truck speeds.`,
+        description: `${regionLabel} average AQI has crossed safe limits at ${avgAQI}. Vehicle emissions correlate with elevated particulate levels.`,
         severity: 'warning',
         estimatedReduction: 12,
-        actionableStep: 'Instruct dispatchers to cap dumper transit speeds at 40 km/h across the corridor.',
+        actionableStep: `Implement speed restrictions and idle-reduction policies for heavy vehicles in ${regionLabel}.`,
         category: 'Traffic'
       });
     } else {
       list.push({
         id: 'rec_speed_std',
         title: 'Standard Speed Limits',
-        description: 'Corridor ambient air is stable. Keep standard transit speeds.',
+        description: `${regionLabel} ambient air is within moderate range. Maintain standard transit and industrial protocols.`,
         severity: 'info',
         estimatedReduction: 5,
-        actionableStep: 'Maintain standard 50 km/h limits for aggregates hauling fleets.',
+        actionableStep: `Continue standard emission monitoring across ${regionLabel}.`,
         category: 'Traffic'
       });
     }
@@ -117,22 +98,22 @@ export const Recommendations: React.FC = () => {
     // Rule 4: Audit checks on tarpaulin covers
     list.push({
       id: 'rec_cover_audit',
-      title: 'Enforce Dumper Cover Mandate',
-      description: 'Visual tracking sensors report minor covers slippage on coal trucks near Bhilai Steel Plant.',
+      title: 'Enforce Industrial Emission Standards',
+      description: `Monitoring sensors in ${regionLabel} report elevated particulate levels near industrial zones.`,
       severity: 'warning',
       estimatedReduction: 18,
-      actionableStep: 'Activate inspection check-point at BSP Gate 3. Retain dumpers operating without tarpaulin.',
+      actionableStep: `Activate inspection checkpoints for industrial units operating above emission thresholds in ${regionLabel}.`,
       category: 'Operation'
     });
 
     // Rule 5: Mechanical checkups
     list.push({
       id: 'rec_gasket_check',
-      title: 'Mandatory Tailgate Gasket Audits',
-      description: 'Pressure leaks along dumper tailgate seals cause fine cement powder to escape during high speed turns.',
+      title: 'Stack Emission & Fugitive Dust Audits',
+      description: 'Fugitive dust from construction and unpaved surfaces contributes to regional PM10 levels.',
       severity: 'info',
       estimatedReduction: 10,
-      actionableStep: 'Deploy mobile inspectors at Jamul exit bays to check rubber seal compressions.',
+      actionableStep: `Deploy mobile inspectors for dust control compliance at construction sites in ${regionLabel}.`,
       category: 'Operation'
     });
 
@@ -142,29 +123,30 @@ export const Recommendations: React.FC = () => {
   const executeDirective = (id: string, title: string) => {
     toast({
       title: "Directive Broadcasted",
-      description: `Dispatched "${title}" instruction to corridor fleet monitors.`,
+      description: `Dispatched "${title}" instruction to ${regionLabel} monitoring network.`,
       type: "success"
     });
   };
 
-  if (loading || !weather || aqiList.length === 0) {
+  if (isInitialLoading || !weather || aqiList.length === 0) {
     return (
-      <div className="shimmer h-[600px] border border-white/5 bg-[#0C1226]/50 rounded-xl" />
+      <div className="shimmer h-[600px] border border-border bg-muted/80 rounded-xl" />
     );
   }
 
   return (
     <div className="space-y-6">
+      <FetchingIndicator show={isFetching} />
       {/* Header */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardContent className="p-4 flex justify-between items-center">
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-foreground leading-none m-0">AI Environmental Recommendation Engine</h2>
-            <p className="text-xs text-muted-foreground">Dynamic compliance directives generated via real-time sensory thresholds.</p>
+            <h2 className="text-lg font-bold text-foreground leading-none m-0">AI Recommendations — {regionLabel}</h2>
+            <p className="text-xs text-muted-foreground">Dynamic compliance directives generated from real-time environmental thresholds for the selected region.</p>
           </div>
           <button
-            onClick={loadData}
-            className="p-2.5 rounded-lg bg-card border border-white/5 hover:bg-white/5 text-muted-foreground hover:text-foreground cursor-pointer transition-all"
+            onClick={() => refetchAll()}
+            className="p-2.5 rounded-lg bg-card border border-border hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer transition-all"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -176,7 +158,7 @@ export const Recommendations: React.FC = () => {
         {recommendations.map((rec) => (
           <Card
             key={rec.id}
-            className={`glass-panel border-white/5 overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+            className={`glass-panel overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
               rec.severity === 'critical'
                 ? 'border-l-4 border-l-red-500'
                 : rec.severity === 'warning'
@@ -198,7 +180,7 @@ export const Recommendations: React.FC = () => {
                 <p className="text-xs text-muted-foreground leading-relaxed max-w-3xl">{rec.description}</p>
 
                 {/* Direct Action */}
-                <div className="p-3 bg-black/10 rounded-lg border border-white/5 flex items-start gap-2.5 text-xs text-foreground font-semibold">
+                <div className="p-3 bg-muted/80 dark:bg-black/20 rounded-lg border border-border flex items-start gap-2.5 text-xs text-foreground font-semibold">
                   <AlertCircle className={`h-4.5 w-4.5 shrink-0 mt-0.5 ${
                     rec.severity === 'critical' ? 'text-red-500' : 'text-primary'
                   }`} />
@@ -210,7 +192,7 @@ export const Recommendations: React.FC = () => {
               </div>
 
               {/* Right Impact Circle & Broadcast button */}
-              <div className="flex flex-row md:flex-col items-center justify-between md:justify-center w-full md:w-40 border-t md:border-t-0 md:border-l border-white/5 pt-4 md:pt-0 md:pl-6 shrink-0 gap-4">
+              <div className="flex flex-row md:flex-col items-center justify-between md:justify-center w-full md:w-40 border-t md:border-t-0 md:border-l border-border pt-4 md:pt-0 md:pl-6 shrink-0 gap-4">
                 <div className="text-center">
                   <span className="text-2xl font-extrabold text-secondary font-mono flex items-center justify-center">
                     -{rec.estimatedReduction}%

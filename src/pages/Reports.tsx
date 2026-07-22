@@ -1,37 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { FileText, Download, Printer, CheckCircle, Table, RefreshCw, Eye } from 'lucide-react';
+import { FetchingIndicator } from '../components/ui/FetchingIndicator';
+import { FileText, Download, Printer, CheckCircle, Table, RefreshCw } from 'lucide-react';
 import { useToast } from '../components/ui/Toast';
-import { fetchLiveAQI, fetchLiveWeather } from '../api/environmentalService';
-import { AQIReading, WeatherData } from '../types';
+import { useLocationContext } from '../context/LocationContext';
+import { useEnvironmentalData } from '../hooks/useEnvironmentalData';
 
 export const Reports: React.FC = () => {
   const { toast } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [aqiList, setAqiList] = useState<AQIReading[]>([]);
-  const [weather, setWeather] = useState<WeatherData | null>(null);
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [weatherRes, aqiRes] = await Promise.all([
-        fetchLiveWeather(),
-        fetchLiveAQI()
-      ]);
-      setWeather(weatherRes.current);
-      setAqiList(aqiRes);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
+  const { selectedCity, isIndiaOverview } = useLocationContext();
+  const regionLabel = isIndiaOverview ? 'India (National Sample)' : `${selectedCity.name}, ${selectedCity.state}`;
+  const pollutionBoard = selectedCity.pollutionBoard ?? 'Central Pollution Control Board (CPCB)';
+  const { weather, aqiList, isInitialLoading, isFetching, refetchAll } = useEnvironmentalData();
 
   // Native CSV download utility
   const exportCSV = () => {
@@ -48,14 +30,14 @@ export const Reports: React.FC = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', 'dustshield_corridor_report.csv');
+    link.setAttribute('download', `dustshield_${selectedCity.id}_report.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
     toast({
       title: 'Report Downloaded',
-      description: 'Saved dustshield_corridor_report.csv successfully.',
+      description: `Saved dustshield_${selectedCity.id}_report.csv successfully.`,
       type: 'success'
     });
   };
@@ -76,14 +58,14 @@ export const Reports: React.FC = () => {
     const encodedUri = encodeURI(excelContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', 'dustshield_corridor_sheet.xls');
+    link.setAttribute('download', `dustshield_${selectedCity.id}_sheet.xls`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
     toast({
       title: 'Excel Exported',
-      description: 'Saved dustshield_corridor_sheet.xls successfully.',
+      description: `Saved dustshield_${selectedCity.id}_sheet.xls successfully.`,
       type: 'success'
     });
   };
@@ -92,24 +74,25 @@ export const Reports: React.FC = () => {
     window.print();
   };
 
-  if (loading || aqiList.length === 0 || !weather) {
+  if (isInitialLoading || aqiList.length === 0 || !weather) {
     return (
-      <div className="shimmer h-[600px] border border-white/5 bg-[#0C1226]/50 rounded-xl" />
+      <div className="shimmer h-[600px] border border-border bg-muted/80 rounded-xl" />
     );
   }
 
   return (
     <div className="space-y-6 print:bg-white print:text-black print:p-8">
+      <FetchingIndicator show={isFetching} />
       {/* Header (hidden on print) */}
-      <Card className="glass-panel border-white/5 print:hidden">
+      <Card className="glass-panel print:hidden">
         <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-foreground leading-none m-0">Compliance Export Center</h2>
-            <p className="text-xs text-muted-foreground">Download standard spreadsheets or print official CPCB compliant environmental audits.</p>
+            <h2 className="text-lg font-bold text-foreground leading-none m-0">Compliance Export — {regionLabel}</h2>
+            <p className="text-xs text-muted-foreground">Download standard spreadsheets or print CPCB-compliant environmental audit reports for the selected region.</p>
           </div>
           <button
-            onClick={loadData}
-            className="p-2.5 rounded-lg bg-card border border-white/5 hover:bg-white/5 text-muted-foreground hover:text-foreground cursor-pointer transition-all"
+            onClick={() => refetchAll()}
+            className="p-2.5 rounded-lg bg-card border border-border hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer transition-all"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -130,26 +113,26 @@ export const Reports: React.FC = () => {
       </div>
 
       {/* Compliance status certificate widget */}
-      <Card className="glass-panel border-white/5 print:border-black print:bg-transparent">
-        <CardHeader className="border-b border-white/5 print:border-black">
+      <Card className="glass-panel print:border-black print:bg-transparent">
+        <CardHeader className="border-b border-border print:border-black">
           <div className="flex justify-between items-center">
             <CardTitle className="text-base font-extrabold flex items-center gap-2">
               <CheckCircle className="h-5 w-5 text-secondary" /> CPCB Compliance Audit
             </CardTitle>
             <Badge variant="success" className="text-xs">PASSING</Badge>
           </div>
-          <CardDescription className="print:text-black">Official report validating particulate averages inside Raipur-Bhilai transit bypass limits.</CardDescription>
+          <CardDescription className="print:text-black">Official report validating particulate averages for {regionLabel} against NAAQS limits.</CardDescription>
         </CardHeader>
         <CardContent className="p-6 space-y-6">
           {/* Metadata Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-xs border-b border-white/5 print:border-black pb-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-xs border-b border-border print:border-black pb-6">
             <div>
               <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">Authority</span>
-              <span className="font-semibold text-foreground print:text-black">Chhattisgarh Pollution Control Board</span>
+              <span className="font-semibold text-foreground print:text-black">{pollutionBoard}</span>
             </div>
             <div>
-              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">Corridor Sector</span>
-              <span className="font-semibold text-foreground print:text-black">NH-53 Heavy Transit Segment</span>
+              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">Monitoring Region</span>
+              <span className="font-semibold text-foreground print:text-black">{regionLabel}</span>
             </div>
             <div>
               <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">Wind Vector</span>
@@ -169,7 +152,7 @@ export const Reports: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-white/5 print:border-black text-muted-foreground font-bold">
+                  <tr className="border-b border-border print:border-black text-muted-foreground font-bold">
                     <th className="pb-3 uppercase tracking-wider">Station Name</th>
                     <th className="pb-3 uppercase tracking-wider text-center">AQI Rating</th>
                     <th className="pb-3 uppercase tracking-wider text-center">PM10</th>
@@ -180,7 +163,7 @@ export const Reports: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-white/5 print:divide-black font-semibold text-foreground print:text-black">
                   {aqiList.map((st, idx) => (
-                    <tr key={idx} className="hover:bg-white/5 transition-colors">
+                    <tr key={idx} className="hover:bg-accent transition-colors">
                       <td className="py-3">{st.stationName}</td>
                       <td className="py-3 text-center font-mono font-bold">{st.aqi}</td>
                       <td className="py-3 text-center font-mono">{st.pollutants.pm10.toFixed(0)}</td>

@@ -33,9 +33,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
   ];
 
   return (
-    <aside className={`w-64 bg-[#0A0F1D]/90 backdrop-blur-md border-r border-white/5 flex flex-col h-screen shrink-0 ${className}`}>
+    <aside className={`w-64 bg-[#0A0F1D]/90 backdrop-blur-md border-r border-border flex flex-col h-screen shrink-0 ${className}`}>
       {/* Brand Header */}
-      <div className="h-16 flex items-center px-6 border-b border-white/5 space-x-3 shrink-0">
+      <div className="h-16 flex items-center px-6 border-b border-border space-x-3 shrink-0">
         <div className="h-8 w-8 rounded-lg bg-primary/20 flex items-center justify-center border border-primary/30">
           <ShieldCheck className="h-5 w-5 text-primary animate-pulse-slow" />
         </div>
@@ -57,7 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
                 `flex items-center space-x-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 ${
                   isActive
                     ? 'bg-primary/10 text-primary border border-primary/20'
-                    : 'text-muted-foreground hover:bg-white/5 hover:text-foreground border border-transparent'
+                    : 'text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent'
                 }`
               }
             >
@@ -69,7 +69,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
       </nav>
 
       {/* Status Footer */}
-      <div className="p-4 border-t border-white/5 bg-black/10 text-[10px] space-y-2 shrink-0">
+      <div className="p-4 border-t border-border bg-muted/80 dark:bg-black/20 text-[10px] space-y-2 shrink-0">
         <div className="flex items-center justify-between text-muted-foreground">
           <span>Active Nodes:</span>
           <span className="font-mono text-emerald-400 font-bold">5/5 Operational</span>

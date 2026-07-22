@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -15,47 +15,39 @@ import {
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { FetchingIndicator } from '../components/ui/FetchingIndicator';
 import { TrendChart } from '../components/charts/DashboardCharts';
 import { InteractiveMap } from '../components/map/InteractiveMap';
-import { fetchLiveWeather, fetchLiveAQI, fetchLiveTraffic } from '../api/environmentalService';
-import { AQIReading, WeatherData, TrafficReading, AlertItem } from '../types';
+import { AlertItem } from '../types';
 import { calculateDustLeakage } from '../utils/calculations';
 import { DEFAULT_SIMULATOR_INPUTS } from '../constants';
+import { useLocationContext } from '../context/LocationContext';
+import { generateRegionalAlerts } from '../utils/alerts';
+import { INDIAN_CITIES } from '../constants/indiaLocations';
+import { useEnvironmentalData, useIndiaOverviewAQI } from '../hooks/useEnvironmentalData';
 
 interface DashboardProps {
   alerts: AlertItem[];
+  setAlerts: (alerts: AlertItem[]) => void;
 }
 
 const HERO_IMAGE =
   'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1920&q=80&auto=format&fit=crop';
 
-export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ alerts, setAlerts }) => {
   const navigate = useNavigate();
+  const { selectedCity, isIndiaOverview, stations, industrialZones, truckRoutes } = useLocationContext();
+  const { weather, aqiList, traffic, isInitialLoading, isFetching } = useEnvironmentalData();
+  const { data: indiaCityAQI = [] } = useIndiaOverviewAQI();
 
-  const [loading, setLoading] = useState(true);
-  const [aqiList, setAqiList] = useState<AQIReading[]>([]);
-  const [weather, setWeather] = useState<WeatherData | null>(null);
-  const [traffic, setTraffic] = useState<TrafficReading | null>(null);
+  const activeCity = isIndiaOverview ? { ...selectedCity, latitude: 21.215, longitude: 81.45, name: 'Raipur–Bhilai', state: 'Chhattisgarh' } : selectedCity;
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [weatherRes, aqiRes, trafficRes] = await Promise.all([
-          fetchLiveWeather(),
-          fetchLiveAQI(),
-          fetchLiveTraffic()
-        ]);
-        setWeather(weatherRes.current);
-        setAqiList(aqiRes);
-        setTraffic(trafficRes);
-      } catch (err) {
-        console.error('Error loading dashboard data:', err);
-      } finally {
-        setLoading(false);
-      }
+    if (weather && aqiList.length > 0 && traffic) {
+      const cityForAlerts = isIndiaOverview ? activeCity : selectedCity;
+      setAlerts(generateRegionalAlerts(cityForAlerts, aqiList, weather, traffic));
     }
-    loadData();
-  }, []);
+  }, [weather, aqiList, traffic, selectedCity, isIndiaOverview, setAlerts]);
 
   const simulatedOutputs = weather
     ? calculateDustLeakage({
@@ -76,25 +68,28 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
   const riskIndex = computeRiskIndex();
 
   const getRiskStatus = (risk: number) => {
-    if (risk < 35) return { label: 'Low Risk', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', desc: 'Favorable hauling conditions.' };
-    if (risk < 70) return { label: 'Moderate Risk', color: 'text-amber-700 bg-amber-50 border-amber-200', desc: 'Sprinklers active, covers required.' };
-    return { label: 'High Alert', color: 'text-red-700 bg-red-50 border-red-200 animate-pulse', desc: 'Delay fly ash operations. Check seals.' };
+    if (risk < 35) return { label: 'Low Risk', color: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30', desc: 'Favorable hauling conditions.' };
+    if (risk < 70) return { label: 'Moderate Risk', color: 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30', desc: 'Sprinklers active, covers required.' };
+    return { label: 'High Alert', color: 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30 animate-pulse', desc: 'Delay fly ash operations. Check seals.' };
   };
 
   const riskStatus = getRiskStatus(riskIndex);
 
-  const hourlyTrendData = [
-    { hour: '08:00', 'Siltara Hub': 210, 'Urla Bypass': 180, 'Bhilai Sector-1': 130 },
-    { hour: '10:00', 'Siltara Hub': 245, 'Urla Bypass': 210, 'Bhilai Sector-1': 148 },
-    { hour: '12:00', 'Siltara Hub': 280, 'Urla Bypass': 235, 'Bhilai Sector-1': 160 },
-    { hour: '14:00', 'Siltara Hub': 295, 'Urla Bypass': 240, 'Bhilai Sector-1': 155 },
-    { hour: '16:00', 'Siltara Hub': 270, 'Urla Bypass': 215, 'Bhilai Sector-1': 145 },
-    { hour: '18:00', 'Siltara Hub': 310, 'Urla Bypass': 250, 'Bhilai Sector-1': 152 },
-    { hour: '20:00', 'Siltara Hub': 285, 'Urla Bypass': 220, 'Bhilai Sector-1': 140 },
-    { hour: '22:00', 'Siltara Hub': 220, 'Urla Bypass': 195, 'Bhilai Sector-1': 135 }
-  ];
+  const trendStations = aqiList.slice(0, 3).map((s) => s.stationName.split(' ').slice(0, 2).join(' '));
+  const hourlyTrendData = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'].map((hour, hi) => {
+    const row: Record<string, string | number> = { hour };
+    aqiList.slice(0, 3).forEach((s, si) => {
+      const key = trendStations[si] || `Station ${si + 1}`;
+      row[key] = Math.round(s.aqi * (0.85 + hi * 0.04 + si * 0.02));
+    });
+    return row;
+  });
 
-  if (loading || !weather || aqiList.length === 0 || !traffic) {
+  const regionLabel = isIndiaOverview ? 'India' : `${selectedCity.name}, ${selectedCity.state}`;
+  const mapCenter: [number, number] = isIndiaOverview ? [22.5937, 78.9629] : [selectedCity.latitude, selectedCity.longitude];
+  const mapZoom = isIndiaOverview ? 5 : selectedCity.zoom;
+
+  if (isInitialLoading || !weather || aqiList.length === 0 || !traffic) {
     return (
       <>
         <div className="relative h-[420px] bg-gray-200 animate-pulse" />
@@ -117,6 +112,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
 
   return (
     <>
+      <FetchingIndicator show={isFetching} />
       {/* Hero Section */}
       <section className="relative h-[420px] lg:h-[480px] overflow-hidden">
         <img
@@ -129,12 +125,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
         <div className="relative h-full max-w-[1440px] mx-auto px-6 lg:px-10 flex flex-col justify-center">
           <div className="max-w-xl space-y-5">
             <h1 className="text-3xl lg:text-[2.75rem] font-bold text-white leading-tight tracking-tight">
-              DustShield brings air quality monitoring to industrial corridors worldwide.
+              Monitor air quality and pollution levels across India in real time.
             </h1>
             <p className="text-base lg:text-lg text-white/90 leading-relaxed">
-              Our mission is to provide real-time environmental data to communities, industries, and
-              policymakers — empowering them to take action against particulate pollution along
-              critical haulage routes.
+              DustShield tracks particulate matter, weather patterns, and environmental hazards
+              in {INDIAN_CITIES.length}+ Indian cities — empowering communities, industries, and
+              policymakers to act on pollution where monitoring data is available.
             </p>
             <Button
               variant="cta"
@@ -142,7 +138,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
               onClick={() => navigate('/map')}
               className="mt-2"
             >
-              Explore Corridor Map
+              {isIndiaOverview ? 'Explore India Map' : `Explore ${selectedCity.name} Map`}
             </Button>
           </div>
         </div>
@@ -156,7 +152,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
             <CardContent className="p-6 flex items-center justify-between">
               <div className="space-y-2">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Corridor Avg AQI
+                  {regionLabel} Avg AQI
                 </span>
                 <h2 className="text-3xl font-bold text-foreground font-mono leading-none m-0">{avgAQI}</h2>
                 <Badge variant={avgAQI > 200 ? 'destructive' : avgAQI > 100 ? 'warning' : 'success'}>
@@ -193,7 +189,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
             <CardContent className="p-6 flex items-center justify-between">
               <div className="space-y-2">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Corridor Wind Vector
+                  Regional Wind Vector
                 </span>
                 <h2 className="text-3xl font-bold text-foreground font-mono leading-none m-0">
                   {Math.round(weather.windSpeed)}{' '}
@@ -237,9 +233,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
           <Card className="lg:col-span-2 overflow-hidden flex flex-col h-[480px]">
             <CardHeader className="flex flex-row items-center justify-between pb-4">
               <div>
-                <CardTitle>Real-Time GIS Corridor</CardTitle>
+                <CardTitle>{isIndiaOverview ? 'India Pollution Map' : 'Real-Time Regional GIS'}</CardTitle>
                 <CardDescription>
-                  Raipur–Bhilai transport grid showing dust risks, active units, and monitoring stations.
+                  {isIndiaOverview
+                    ? 'National overview of monitoring stations across Indian cities with available air quality data.'
+                    : `${selectedCity.name} pollution grid showing monitoring stations, industrial zones, and transport routes.`}
                 </CardDescription>
               </div>
               <Button variant="outline" size="sm" onClick={() => navigate('/map')} className="gap-1">
@@ -247,7 +245,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
               </Button>
             </CardHeader>
             <CardContent className="flex-1 p-0 relative">
-              <InteractiveMap windDirection={weather.windDirection} windSpeed={weather.windSpeed} />
+              <InteractiveMap
+                center={mapCenter}
+                zoom={mapZoom}
+                stations={stations}
+                industrialZones={isIndiaOverview ? [] : industrialZones}
+                truckRoutes={isIndiaOverview ? [] : truckRoutes}
+                aqiReadings={aqiList}
+                windDirection={weather.windDirection}
+                windSpeed={weather.windSpeed}
+                isIndiaOverview={isIndiaOverview}
+                indiaCityAQI={indiaCityAQI}
+              />
             </CardContent>
           </Card>
 
@@ -289,7 +298,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
               </div>
             </CardContent>
             <CardContent className="pt-0 pb-6">
-              <div className="space-y-3 pt-4 border-t border-gray-100 dark:border-white/5">
+              <div className="space-y-3 pt-4 border-t border-gray-100 dark:border-border">
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-muted-foreground flex items-center gap-1.5">
                     <Droplets className="h-4 w-4" /> Rel. Humidity:
@@ -319,9 +328,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
             <CardHeader>
               <div className="flex justify-between items-start">
                 <div>
-                  <CardTitle>Corridor PM10 Dust Trends</CardTitle>
+                  <CardTitle>Regional PM10 Dust Trends</CardTitle>
                   <CardDescription>
-                    Hourly particulate readings across major mining corridor sectors.
+                    Hourly particulate readings across {regionLabel} monitoring stations.
                   </CardDescription>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => navigate('/aqi')} className="gap-1 text-xs">
@@ -333,7 +342,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
               <TrendChart
                 data={hourlyTrendData}
                 xKey="hour"
-                dataKeys={['Siltara Hub', 'Urla Bypass', 'Bhilai Sector-1']}
+                dataKeys={trendStations.length > 0 ? trendStations : ['Station 1', 'Station 2', 'Station 3']}
                 colors={['#E02020', '#3B82F6', '#10B981']}
                 units={[' ug/m3', ' ug/m3', ' ug/m3']}
                 type="area"
@@ -375,7 +384,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ alerts }) => {
                 ))
               )}
             </CardContent>
-            <CardContent className="pt-4 border-t border-gray-100 dark:border-white/5 pb-6">
+            <CardContent className="pt-4 border-t border-gray-100 dark:border-border pb-6">
               <Button variant="outline" size="sm" onClick={() => navigate('/recommendations')} className="w-full text-xs gap-1.5">
                 <Sparkles className="h-4 w-4 text-[#E02020]" /> View AI Directives
               </Button>

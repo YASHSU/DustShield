@@ -2,7 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Search, Bell, AlertCircle, User, ChevronDown, Moon, Sun } from 'lucide-react';
 import { AlertItem } from '../types';
+import { getStoredTheme, setStoredTheme } from '../utils/theme';
 import MobileNav from './MobileNav';
+import CityPicker from '../components/ui/CityPicker';
+import { LOGO, LOGO_HEADER_HEIGHT, LOGO_HEADER_WIDTH } from '../constants/branding';
 
 interface HeaderProps {
   alerts: AlertItem[];
@@ -19,8 +22,8 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Air Quality Data',
     items: [
       { name: 'Dashboard Overview', path: '/' },
-      { name: 'Corridor AQI Metrics', path: '/aqi' },
-      { name: 'GIS Corridor Map', path: '/map' },
+      { name: 'Regional AQI Metrics', path: '/aqi' },
+      { name: 'GIS Pollution Map', path: '/map' },
     ],
   },
   {
@@ -46,15 +49,11 @@ export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
   const location = useLocation();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [showAlertsMenu, setShowAlertsMenu] = useState(false);
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(() => getStoredTheme() === 'dark');
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    setStoredTheme(isDark ? 'dark' : 'light');
   }, [isDark]);
 
   useEffect(() => {
@@ -73,15 +72,18 @@ export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
     group.items.some((item) => item.path === location.pathname);
 
   return (
-    <header className="sticky top-0 z-50 bg-white dark:bg-[#0A0F1D] border-b border-gray-100 dark:border-white/5 shrink-0">
+    <header className="sticky top-0 z-50 bg-white dark:bg-[#0A0F1D] border-b border-gray-100 dark:border-border shrink-0">
       <div className="flex items-center justify-between h-16 px-6 lg:px-10 max-w-[1440px] mx-auto">
         {/* Logo */}
         <NavLink to="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="h-8 w-8 bg-[#E02020] rounded-sm flex items-center justify-center">
-            <svg viewBox="0 0 24 24" className="h-4 w-4 text-white" fill="none" stroke="currentColor" strokeWidth="3">
-              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-            </svg>
-          </div>
+          <img
+            src={LOGO.src}
+            alt="DustShield logo"
+            width={LOGO.width}
+            height={LOGO.height}
+            className="object-contain shrink-0"
+            style={{ height: LOGO_HEADER_HEIGHT, width: LOGO_HEADER_WIDTH }}
+          />
           <span className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">DustShield</span>
         </NavLink>
 
@@ -116,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
                           `block px-5 py-2.5 text-sm transition-colors ${
                             isActive
                               ? 'text-gray-900 dark:text-white font-semibold bg-gray-50 dark:bg-white/5'
-                              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/5'
+                              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-accent'
                           }`
                         }
                       >
@@ -139,13 +141,7 @@ export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
             <Search className="h-5 w-5" />
           </button>
 
-          <button
-            className="hidden sm:flex items-center gap-1.5 px-2 py-1.5 rounded-full text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors cursor-pointer text-sm"
-            title="Region"
-          >
-            <span className="text-base leading-none">🇮🇳</span>
-            <ChevronDown className="h-3.5 w-3.5" />
-          </button>
+          <CityPicker />
 
           <button
             onClick={() => setIsDark(!isDark)}
@@ -168,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
 
             {showAlertsMenu && (
               <div className="absolute right-0 mt-3 w-80 bg-white dark:bg-[#111827] border border-gray-100 dark:border-white/10 rounded-2xl shadow-xl z-50 overflow-hidden nav-dropdown">
-                <div className="p-4 border-b border-gray-100 dark:border-white/5 flex items-center justify-between">
+                <div className="p-4 border-b border-gray-100 dark:border-border flex items-center justify-between">
                   <span className="text-xs font-bold text-gray-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
                     <AlertCircle className="h-4 w-4 text-[#E02020]" /> Active Hazards
                   </span>
@@ -186,12 +182,12 @@ export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
                 </div>
                 <div className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-white/5">
                   {alerts.length === 0 ? (
-                    <div className="p-6 text-center text-sm text-gray-500">No active warnings detected.</div>
+                    <div className="p-6 text-center text-sm text-muted-foreground">No active warnings detected.</div>
                   ) : (
                     alerts.map((alert) => (
                       <div
                         key={alert.id}
-                        className={`p-4 text-sm space-y-1 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors ${
+                        className={`p-4 text-sm space-y-1 hover:bg-gray-50 dark:hover:bg-accent transition-colors ${
                           !alert.read ? 'bg-red-50 dark:bg-red-500/5' : ''
                         }`}
                       >
@@ -199,10 +195,10 @@ export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
                           <span
                             className={`font-bold uppercase tracking-wider text-[10px] ${
                               alert.severity === 'critical'
-                                ? 'text-red-600'
+                                ? 'text-red-600 dark:text-red-400'
                                 : alert.severity === 'high'
-                                  ? 'text-orange-500'
-                                  : 'text-yellow-600'
+                                  ? 'text-orange-600 dark:text-orange-400'
+                                  : 'text-yellow-700 dark:text-yellow-400'
                             }`}
                           >
                             {alert.severity} • {alert.location}
@@ -210,7 +206,7 @@ export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
                           <span className="text-[10px] text-gray-400 font-mono">{alert.timestamp}</span>
                         </div>
                         <p className="font-semibold text-gray-900 dark:text-white leading-snug">{alert.title}</p>
-                        <p className="text-xs text-gray-500 leading-relaxed">{alert.message}</p>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{alert.message}</p>
                       </div>
                     ))
                   )}

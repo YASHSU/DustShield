@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -22,12 +22,35 @@ import {
   Cell
 } from 'recharts';
 
-// Custom dark themed Tooltip for Recharts
+function useChartTheme() {
+  const [isDark, setIsDark] = useState(() =>
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  );
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setIsDark(document.documentElement.classList.contains('dark'));
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  return {
+    grid: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
+    axis: isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.55)',
+    legend: isDark ? '#9ca3af' : '#374151',
+    polar: isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.65)',
+    polarGrid: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
+    pointer: isDark ? '#ffffff' : '#111827',
+  };
+}
+
+// Custom themed Tooltip for Recharts
 export const ChartTooltip: React.FC<any> = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="glass-panel p-3 rounded-lg border border-white/10 shadow-xl text-xs space-y-1.5 animate-fade-in">
-        {label && <p className="font-bold text-foreground border-b border-white/5 pb-1 mb-1">{label}</p>}
+      <div className="glass-panel p-3 rounded-lg border border-border shadow-xl text-xs space-y-1.5 animate-fade-in">
+        {label && <p className="font-bold text-foreground border-b border-border pb-1 mb-1">{label}</p>}
         {payload.map((item: any, idx: number) => (
           <div key={idx} className="flex items-center space-x-2">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color || item.fill }} />
@@ -47,6 +70,7 @@ interface AQIGaugeProps {
   stationName?: string;
 }
 export const AQIGauge: React.FC<AQIGaugeProps> = ({ value, stationName }) => {
+  const chartTheme = useChartTheme();
   const capValue = Math.min(500, Math.max(0, value));
   
   // Custom Indian AQI bands
@@ -107,13 +131,13 @@ export const AQIGauge: React.FC<AQIGaugeProps> = ({ value, stationName }) => {
 
       {/* Speedometer Pointer */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ width: '100%', height: '100%' }}>
-        <circle cx={cx} cy={cy} r={8} fill="#ffffff" />
+        <circle cx={cx} cy={cy} r={8} fill={chartTheme.pointer} />
         <line
           x1={cx}
           y1={cy}
           x2={pointerX}
           y2={pointerY}
-          stroke="#ffffff"
+          stroke={chartTheme.pointer}
           strokeWidth={4}
           strokeLinecap="round"
         />
@@ -157,6 +181,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   units = ['', ''],
   type = 'area'
 }) => {
+  const chartTheme = useChartTheme();
   return (
     <div className="h-[280px] w-full mt-4">
       <ResponsiveContainer width="100%" height="100%">
@@ -170,22 +195,22 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 </linearGradient>
               ))}
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} vertical={false} />
             <XAxis
               dataKey={xKey}
-              stroke="rgba(255,255,255,0.3)"
+              stroke={chartTheme.axis}
               fontSize={11}
               tickLine={false}
               axisLine={false}
             />
             <YAxis
-              stroke="rgba(255,255,255,0.3)"
+              stroke={chartTheme.axis}
               fontSize={11}
               tickLine={false}
               axisLine={false}
             />
             <Tooltip content={<ChartTooltip />} />
-            <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', color: '#9ca3af' }} />
+            <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', color: chartTheme.legend }} />
             {dataKeys.map((key, i) => (
               <Area
                 key={key}
@@ -201,22 +226,22 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           </AreaChart>
         ) : type === 'bar' ? (
           <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} vertical={false} />
             <XAxis
               dataKey={xKey}
-              stroke="rgba(255,255,255,0.3)"
+              stroke={chartTheme.axis}
               fontSize={11}
               tickLine={false}
               axisLine={false}
             />
             <YAxis
-              stroke="rgba(255,255,255,0.3)"
+              stroke={chartTheme.axis}
               fontSize={11}
               tickLine={false}
               axisLine={false}
             />
             <Tooltip content={<ChartTooltip />} />
-            <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px' }} />
+            <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', color: chartTheme.legend }} />
             {dataKeys.map((key, i) => (
               <Bar
                 key={key}
@@ -229,22 +254,22 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           </BarChart>
         ) : (
           <LineChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} vertical={false} />
             <XAxis
               dataKey={xKey}
-              stroke="rgba(255,255,255,0.3)"
+              stroke={chartTheme.axis}
               fontSize={11}
               tickLine={false}
               axisLine={false}
             />
             <YAxis
-              stroke="rgba(255,255,255,0.3)"
+              stroke={chartTheme.axis}
               fontSize={11}
               tickLine={false}
               axisLine={false}
             />
             <Tooltip content={<ChartTooltip />} />
-            <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px' }} />
+            <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', color: chartTheme.legend }} />
             {dataKeys.map((key, i) => (
               <Line
                 key={key}
@@ -269,17 +294,18 @@ interface RadarPollutantProps {
   data: { parameter: string; current: number; standard: number }[];
 }
 export const PollutantsRadarChart: React.FC<RadarPollutantProps> = ({ data }) => {
+  const chartTheme = useChartTheme();
   return (
     <div className="h-[280px] w-full flex items-center justify-center">
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart cx="50%" cy="50%" outerRadius="70%" data={data}>
-          <PolarGrid stroke="rgba(255,255,255,0.05)" />
-          <PolarAngleAxis dataKey="parameter" stroke="rgba(255,255,255,0.5)" fontSize={10} />
-          <PolarRadiusAxis angle={30} domain={[0, 'auto']} stroke="rgba(255,255,255,0.2)" fontSize={9} />
+          <PolarGrid stroke={chartTheme.polarGrid} />
+          <PolarAngleAxis dataKey="parameter" stroke={chartTheme.polar} fontSize={10} />
+          <PolarRadiusAxis angle={30} domain={[0, 'auto']} stroke={chartTheme.axis} fontSize={9} />
           <Tooltip content={<ChartTooltip />} />
           <Radar name="Current Ambient" dataKey="current" stroke="#00E5FF" fill="#00E5FF" fillOpacity={0.25} />
           <Radar name="NAAQS Standard" dataKey="standard" stroke="#EF4444" fill="#EF4444" fillOpacity={0.05} strokeDasharray="3 3" />
-          <Legend wrapperStyle={{ fontSize: '10px' }} />
+          <Legend wrapperStyle={{ fontSize: '10px', color: chartTheme.legend }} />
         </RadarChart>
       </ResponsiveContainer>
     </div>

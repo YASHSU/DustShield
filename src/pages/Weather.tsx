@@ -1,37 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
-import { fetchLiveWeather } from '../api/environmentalService';
-import { WeatherData, ForecastDay } from '../types';
-import { Sun, CloudRain, Compass, Eye, Thermometer, Droplets, Gauge, AlertTriangle, ArrowDown, RefreshCw, Wind } from 'lucide-react';
+import { Sun, CloudRain, Compass, Eye, Thermometer, Droplets, Gauge, AlertTriangle, RefreshCw, Wind } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
+import { FetchingIndicator } from '../components/ui/FetchingIndicator';
+import { useLocationContext } from '../context/LocationContext';
+import { useEnvironmentalData, resolveDataCity } from '../hooks/useEnvironmentalData';
+import { formatCoordinates } from '../constants/indiaLocations';
 
 export const Weather: React.FC = () => {
-  const [loading, setLoading] = useState(true);
-  const [weatherData, setWeatherData] = useState<{ current: WeatherData; forecast: ForecastDay[] } | null>(null);
+  const { selectedCity, isIndiaOverview } = useLocationContext();
+  const target = resolveDataCity(selectedCity, isIndiaOverview);
+  const regionLabel = isIndiaOverview ? 'Delhi (National Reference)' : `${selectedCity.name}, ${selectedCity.state}`;
+  const { weather, forecast, isInitialLoading, isFetching, refetchWeather } = useEnvironmentalData();
 
-  const loadWeather = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchLiveWeather();
-      setWeatherData(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadWeather();
-  }, []);
-
-  if (loading || !weatherData) {
+  if (isInitialLoading || !weather) {
     return (
-      <div className="shimmer h-[600px] border border-white/5 bg-[#0C1226]/50 rounded-xl" />
+      <div className="shimmer h-[600px] border border-border bg-muted/80 rounded-xl" />
     );
   }
 
-  const { current, forecast } = weatherData;
+  const current = weather;
 
   const getWindDirectionString = (deg: number) => {
     if (deg >= 337.5 || deg < 22.5) return 'North (N)';
@@ -46,16 +34,17 @@ export const Weather: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <FetchingIndicator show={isFetching} />
       {/* Synchronization Header */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardContent className="p-4 flex justify-between items-center">
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-foreground leading-none m-0">Live Meteorology Feed</h2>
+            <h2 className="text-lg font-bold text-foreground leading-none m-0">Live Meteorology — {regionLabel}</h2>
             <p className="text-xs text-muted-foreground">Regional weather patterns directly impact dust dispersion and moisture binding rates.</p>
           </div>
           <button
-            onClick={loadWeather}
-            className="p-2.5 rounded-lg bg-card border border-white/5 hover:bg-white/5 text-muted-foreground hover:text-foreground cursor-pointer transition-all"
+            onClick={() => refetchWeather()}
+            className="p-2.5 rounded-lg bg-card border border-border hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer transition-all"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -65,7 +54,7 @@ export const Weather: React.FC = () => {
       {/* Main Meteorological Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Temperature Card */}
-        <Card className="glass-panel border-white/5">
+        <Card className="glass-panel">
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Ambient Temp</span>
@@ -81,7 +70,7 @@ export const Weather: React.FC = () => {
         </Card>
 
         {/* Humidity Card */}
-        <Card className="glass-panel border-white/5">
+        <Card className="glass-panel">
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Relative Humidity</span>
@@ -99,7 +88,7 @@ export const Weather: React.FC = () => {
         </Card>
 
         {/* Wind Speed Card */}
-        <Card className="glass-panel border-white/5">
+        <Card className="glass-panel">
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Wind Velocity</span>
@@ -117,16 +106,16 @@ export const Weather: React.FC = () => {
         </Card>
 
         {/* UV Index Card */}
-        <Card className="glass-panel border-white/5">
+        <Card className="glass-panel">
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">UV Solar Index</span>
               <h3 className="text-3xl font-extrabold font-mono text-foreground leading-none m-0">
                 {current.uvIndex} <span className="text-xs text-muted-foreground">of 11</span>
               </h3>
-              <span className="text-[10px] text-yellow-500 font-bold uppercase">Very High Intensity</span>
+              <span className="text-[10px] text-yellow-700 dark:text-yellow-400 font-bold uppercase">Very High Intensity</span>
             </div>
-            <div className="h-12 w-12 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-500">
+            <div className="h-12 w-12 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-600 dark:text-yellow-400">
               <Sun className="h-6 w-6" />
             </div>
           </CardContent>
@@ -136,13 +125,13 @@ export const Weather: React.FC = () => {
       {/* Wind and Sub-parameter details */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Wind Vector Vector Analysis */}
-        <Card className="glass-panel border-white/5">
+        <Card className="glass-panel">
           <CardHeader>
             <CardTitle>Crosswind Vector Analysis</CardTitle>
             <CardDescription>Visualizing ambient wind direction causing downwind particulate carrying.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center py-6 space-y-4">
-            <div className="relative h-32 w-32 rounded-full border border-white/10 flex items-center justify-center bg-black/10">
+            <div className="relative h-32 w-32 rounded-full border border-white/10 flex items-center justify-center bg-muted/80 dark:bg-black/20">
               {/* Compass points */}
               <span className="absolute top-1 text-[8px] font-bold text-muted-foreground">N</span>
               <span className="absolute right-2 text-[8px] font-bold text-muted-foreground">E</span>
@@ -162,13 +151,13 @@ export const Weather: React.FC = () => {
         </Card>
 
         {/* Secondary Parameters */}
-        <Card className="lg:col-span-2 glass-panel border-white/5">
+        <Card className="lg:col-span-2 glass-panel">
           <CardHeader>
             <CardTitle>Ambient Sensor Metrics</CardTitle>
-            <CardDescription>Frictional and pressure telemetry reports from Raipur Airport Met center.</CardDescription>
+            <CardDescription>Frictional and pressure telemetry for {regionLabel}.</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl border border-white/5 bg-card/40 flex items-center gap-4">
+            <div className="p-4 rounded-xl border border-border bg-card/40 flex items-center gap-4">
               <div className="h-10 w-10 bg-muted rounded-lg flex items-center justify-center text-muted-foreground">
                 <Gauge className="h-5 w-5" />
               </div>
@@ -178,7 +167,7 @@ export const Weather: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-white/5 bg-card/40 flex items-center gap-4">
+            <div className="p-4 rounded-xl border border-border bg-card/40 flex items-center gap-4">
               <div className="h-10 w-10 bg-muted rounded-lg flex items-center justify-center text-muted-foreground">
                 <Eye className="h-5 w-5" />
               </div>
@@ -188,7 +177,7 @@ export const Weather: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-white/5 bg-card/40 flex items-center gap-4">
+            <div className="p-4 rounded-xl border border-border bg-card/40 flex items-center gap-4">
               <div className="h-10 w-10 bg-muted rounded-lg flex items-center justify-center text-muted-foreground">
                 <CloudRain className="h-5 w-5" />
               </div>
@@ -198,18 +187,18 @@ export const Weather: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-white/5 bg-card/40 flex items-center gap-4">
+            <div className="p-4 rounded-xl border border-border bg-card/40 flex items-center gap-4">
               <div className="h-10 w-10 bg-muted rounded-lg flex items-center justify-center text-muted-foreground">
                 <Compass className="h-5 w-5" />
               </div>
               <div className="space-y-1">
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">Geo Coordinates</span>
-                <p className="text-sm font-bold font-mono text-foreground m-0">21.251° N, 81.630° E</p>
+                <p className="text-sm font-bold font-mono text-foreground m-0">{formatCoordinates(target.lat, target.lng)}</p>
               </div>
             </div>
           </CardContent>
           <CardContent className="pt-2">
-            <div className="p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5 text-xs text-yellow-500 flex items-start gap-2">
+            <div className="p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5 text-xs text-yellow-800 dark:text-yellow-400 flex items-start gap-2">
               <AlertTriangle className="h-4.5 w-4.5 shrink-0" />
               <p className="m-0 leading-relaxed font-semibold">
                 High evaporation index ({current.temperature > 35 ? 'Critical' : 'Normal'}) triggers rapid road water dispersion. Sprinklers should increase scheduling cycles by 25% on dust haulage routes.
@@ -220,7 +209,7 @@ export const Weather: React.FC = () => {
       </div>
 
       {/* 7-Day Forecast Grid */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardHeader>
           <CardTitle>7-Day Meteorological Outlook</CardTitle>
           <CardDescription>Proactive operations scheduling by tracking wind vectors and rain profiles over the week.</CardDescription>
@@ -229,7 +218,7 @@ export const Weather: React.FC = () => {
           {forecast.map((day, idx) => (
             <div
               key={idx}
-              className="p-3.5 rounded-xl border border-white/5 bg-card/30 flex flex-col justify-between items-center text-center space-y-3 hover:border-primary/20 hover:bg-card/50 transition-all duration-200"
+              className="p-3.5 rounded-xl border border-border bg-card/30 flex flex-col justify-between items-center text-center space-y-3 hover:border-primary/20 hover:bg-card/50 transition-all duration-200"
             >
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{day.date}</span>
               
@@ -248,7 +237,7 @@ export const Weather: React.FC = () => {
                 <p className="text-[9px] text-muted-foreground">{day.condition}</p>
               </div>
 
-              <div className="w-full border-t border-white/5 pt-2 flex flex-col space-y-1 text-[9px] text-muted-foreground">
+              <div className="w-full border-t border-border pt-2 flex flex-col space-y-1 text-[9px] text-muted-foreground">
                 <span className="flex items-center justify-between">
                   <span>Rain:</span>
                   <span className="font-bold text-foreground font-mono">{day.rainProbability}%</span>

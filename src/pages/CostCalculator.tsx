@@ -57,7 +57,7 @@ export const CostCalculator: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-foreground leading-none m-0">Economic Benefit & ROI Calculator</h2>
@@ -72,7 +72,7 @@ export const CostCalculator: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Inputs Slider Form (5 Columns) */}
         <div className="lg:col-span-5 space-y-6">
-          <Card className="glass-panel border-white/5">
+          <Card className="glass-panel">
             <CardHeader>
               <CardTitle>Fleet Capital Parameters</CardTitle>
               <CardDescription>Configure fleet sizes, retrofit components, and transit routes schedules.</CardDescription>
@@ -126,7 +126,7 @@ export const CostCalculator: React.FC = () => {
           {/* Main ROI Outputs Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {/* Total Investment */}
-            <Card className="glass-panel border-white/5">
+            <Card className="glass-panel">
               <CardContent className="p-5 flex justify-between items-start">
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">CapEx Investment</span>
@@ -142,7 +142,7 @@ export const CostCalculator: React.FC = () => {
             </Card>
 
             {/* Annual Net Savings */}
-            <Card className="glass-panel border-white/5">
+            <Card className="glass-panel">
               <CardContent className="p-5 flex justify-between items-start">
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Net Annual Savings</span>
@@ -158,7 +158,7 @@ export const CostCalculator: React.FC = () => {
             </Card>
 
             {/* Payback Period */}
-            <Card className="glass-panel border-white/5">
+            <Card className="glass-panel">
               <CardContent className="p-5 flex justify-between items-start">
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Amortization Period</span>
@@ -176,7 +176,7 @@ export const CostCalculator: React.FC = () => {
             </Card>
 
             {/* Return on Investment */}
-            <Card className="glass-panel border-white/5">
+            <Card className="glass-panel">
               <CardContent className="p-5 flex justify-between items-start">
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">5-Yr Return (ROI)</span>
@@ -193,16 +193,16 @@ export const CostCalculator: React.FC = () => {
           </div>
 
           {/* Environmental saved metrics card */}
-          <Card className="glass-panel border-white/5">
+          <Card className="glass-panel">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs">Saved Volume Estimates</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-4">
-              <div className="p-3 bg-[#0E1528] rounded-lg border border-white/5 text-center">
+              <div className="p-3 bg-muted rounded-lg border border-border text-center">
                 <span className="text-[9px] font-bold text-muted-foreground uppercase">Annual Dust Saved</span>
                 <p className="text-base font-extrabold font-mono text-foreground mt-1">{outputs.annualDustSavedKg.toLocaleString()} kg</p>
               </div>
-              <div className="p-3 bg-[#0E1528] rounded-lg border border-white/5 text-center">
+              <div className="p-3 bg-muted rounded-lg border border-border text-center">
                 <span className="text-[9px] font-bold text-muted-foreground uppercase">Annual Material Salvaged</span>
                 <p className="text-base font-extrabold font-mono text-secondary mt-1">{(outputs.annualMaterialSavedKg / 1000).toFixed(1)} Tons</p>
               </div>
@@ -212,7 +212,7 @@ export const CostCalculator: React.FC = () => {
       </div>
 
       {/* Break-even cash flow visualization chart */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardHeader>
           <div className="flex justify-between items-start">
             <div>

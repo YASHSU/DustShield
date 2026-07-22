@@ -1,69 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
 import { Select } from '../components/ui/Select';
 import { Badge } from '../components/ui/Badge';
+import { FetchingIndicator } from '../components/ui/FetchingIndicator';
 import { AQIGauge, TrendChart, PollutantsRadarChart } from '../components/charts/DashboardCharts';
-import { fetchLiveAQI } from '../api/environmentalService';
-import { AQIReading } from '../types';
-import { AlertCircle, CheckCircle, ShieldAlert, Thermometer, Wind, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle, ShieldAlert, RefreshCw } from 'lucide-react';
+import { useLocationContext } from '../context/LocationContext';
+import { useEnvironmentalData } from '../hooks/useEnvironmentalData';
 
 export const AirQuality: React.FC = () => {
-  const [loading, setLoading] = useState(true);
-  const [aqiList, setAqiList] = useState<AQIReading[]>([]);
+  const { selectedCity, isIndiaOverview } = useLocationContext();
+  const regionLabel = isIndiaOverview ? 'India (sample region)' : `${selectedCity.name}, ${selectedCity.state}`;
+  const { aqiList, isInitialLoading, isFetching, refetchAQI } = useEnvironmentalData();
   const [selectedStationIndex, setSelectedStationIndex] = useState<number>(0);
 
-  const loadAQI = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchLiveAQI();
-      setAqiList(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadAQI();
-  }, []);
-
-  if (loading || aqiList.length === 0) {
+  if (isInitialLoading || aqiList.length === 0) {
     return (
-      <div className="shimmer h-[600px] border border-white/5 bg-[#0C1226]/50 rounded-xl" />
+      <div className="shimmer h-[600px] border border-border bg-muted/80 rounded-xl" />
     );
   }
 
-  const currentStation = aqiList[selectedStationIndex];
+  const currentStation = aqiList[selectedStationIndex] ?? aqiList[0];
   const { aqi, status, pollutants, stationName, timestamp } = currentStation;
 
-  // Set up station select options
   const stationOptions = aqiList.map((item, idx) => ({
     value: idx.toString(),
     label: item.stationName
   }));
 
-  // Pollutant standards in India (NAAQS limits)
   const standards = {
-    pm10: 100, // 24-hr standard (ug/m3)
-    pm25: 60,  // 24-hr standard (ug/m3)
-    no2: 80,   // 24-hr standard (ug/m3)
-    so2: 80,   // 24-hr standard (ug/m3)
-    co: 2.0,   // 8-hr standard (mg/m3)
-    o3: 100    // 8-hr standard (ug/m3)
+    pm10: 100,
+    pm25: 60,
+    no2: 80,
+    so2: 80,
+    co: 2.0,
+    o3: 100
   };
 
-  // Convert current pollutant data to Radar format
   const radarData = [
     { parameter: 'PM10 (Dust)', current: Math.round(pollutants.pm10), standard: standards.pm10 },
     { parameter: 'PM2.5 (Fine)', current: Math.round(pollutants.pm25), standard: standards.pm25 },
     { parameter: 'NO2 (Gas)', current: Math.round(pollutants.no2), standard: standards.no2 },
     { parameter: 'SO2 (Coal)', current: Math.round(pollutants.so2), standard: standards.so2 },
-    { parameter: 'CO (Traffic)', current: Math.round(pollutants.co * 50), standard: standards.co * 50 }, // Scaled for visual comparison
+    { parameter: 'CO (Traffic)', current: Math.round(pollutants.co * 50), standard: standards.co * 50 },
     { parameter: 'Ozone', current: Math.round(pollutants.o3), standard: standards.o3 }
   ];
 
-  // Mock hourly and daily trend graphs
   const hourlyData = [
     { hour: '00:00', PM10: Math.round(pollutants.pm10 * 0.8), PM25: Math.round(pollutants.pm25 * 0.8) },
     { hour: '04:00', PM10: Math.round(pollutants.pm10 * 0.7), PM25: Math.round(pollutants.pm25 * 0.75) },
@@ -89,7 +71,7 @@ export const AirQuality: React.FC = () => {
     { month: 'Mar', PM10: 165, PM25: 90 },
     { month: 'Apr', PM10: 210, PM25: 118 },
     { month: 'May', PM10: 245, PM25: 145 },
-    { month: 'Jun', PM10: 152, PM25: 64 } // Monsoon decrease
+    { month: 'Jun', PM10: 152, PM25: 64 }
   ];
 
   const getComplianceStatus = (val: number, standard: number) => {
@@ -99,16 +81,20 @@ export const AirQuality: React.FC = () => {
     const exceedance = Math.round(((val - standard) / standard) * 100);
     return {
       text: `${exceedance}% Exceedance`,
-      color: exceedance > 100 ? 'text-red-500 bg-red-500/10 border-red-500/20' : 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20',
+      color: exceedance > 100 ? 'text-red-600 dark:text-red-400 bg-red-500/10 border-red-500/20' : 'text-yellow-700 dark:text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
       icon: ShieldAlert
     };
   };
 
   return (
     <div className="space-y-6">
-      {/* Station Selector Bar */}
-      <Card className="glass-panel border-white/5">
+      <FetchingIndicator show={isFetching} />
+      <Card className="glass-panel">
         <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold text-foreground">{regionLabel}</h2>
+            <p className="text-xs text-muted-foreground">Air quality monitoring where CPCB/OpenAQ station data is available.</p>
+          </div>
           <div className="flex-1 max-w-sm">
             <Select
               label="Select Air Quality Station"
@@ -123,8 +109,8 @@ export const AirQuality: React.FC = () => {
               <span className="font-mono text-foreground font-bold">{timestamp}</span>
             </div>
             <button
-              onClick={loadAQI}
-              className="p-2.5 rounded-lg bg-card border border-white/5 hover:bg-white/5 text-muted-foreground hover:text-foreground cursor-pointer transition-all"
+              onClick={() => refetchAQI()}
+              className="p-2.5 rounded-lg bg-card border border-border hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer transition-all"
             >
               <RefreshCw className="h-4 w-4" />
             </button>
@@ -132,24 +118,21 @@ export const AirQuality: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Speedometer Gauge vs Profile Radar */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Speedometer */}
-        <Card className="glass-panel border-white/5 flex flex-col justify-between">
+        <Card className="glass-panel flex flex-col justify-between">
           <CardHeader>
-            <CardTitle>Corridor Index Gauge</CardTitle>
-            <CardDescription>Real-time index calculated via EPA guidelines representing primary dust components.</CardDescription>
+            <CardTitle>Regional Index Gauge</CardTitle>
+            <CardDescription>Real-time AQI for {regionLabel} calculated via Indian national air quality index standards.</CardDescription>
           </CardHeader>
           <CardContent className="flex-1 flex items-center justify-center p-0">
             <AQIGauge value={aqi} stationName={stationName} />
           </CardContent>
         </Card>
 
-        {/* Profile Radar */}
-        <Card className="lg:col-span-2 glass-panel border-white/5">
+        <Card className="lg:col-span-2 glass-panel">
           <CardHeader>
             <CardTitle>Sensory Profile vs National Standard</CardTitle>
-            <CardDescription>Comparison of 6 major parameters against India\'s National Ambient Air Quality Standards (NAAQS).</CardDescription>
+            <CardDescription>Comparison of 6 major parameters against India&apos;s National Ambient Air Quality Standards (NAAQS).</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             <PollutantsRadarChart data={radarData} />
@@ -157,7 +140,6 @@ export const AirQuality: React.FC = () => {
         </Card>
       </div>
 
-      {/* Detailed Parameter Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {Object.entries(pollutants).map(([key, val]) => {
           const std = standards[key as keyof typeof standards] || 80;
@@ -167,7 +149,7 @@ export const AirQuality: React.FC = () => {
           const Icon = compliance.icon;
 
           return (
-            <Card key={key} className="glass-panel border-white/5">
+            <Card key={key} className="glass-panel">
               <CardContent className="p-5 flex flex-col justify-between h-40">
                 <div className="flex justify-between items-start">
                   <div className="space-y-1">
@@ -182,7 +164,7 @@ export const AirQuality: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-1.5 border-t border-white/5 pt-3">
+                <div className="space-y-1.5 border-t border-border pt-3">
                   <div className="flex justify-between text-[11px] text-muted-foreground">
                     <span>NAAQS Standard Limit:</span>
                     <span className="font-mono text-foreground font-semibold">{std} {unit}</span>
@@ -202,15 +184,10 @@ export const AirQuality: React.FC = () => {
         })}
       </div>
 
-      {/* Hourly / Daily / Monthly Trend Panel */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <CardTitle>Historical Particulate Trend Analysis</CardTitle>
-              <CardDescription>Visual comparisons tracking PM10 (Heavy road dust) vs PM2.5 (Fine emissions) over multiple timelines.</CardDescription>
-            </div>
-          </div>
+          <CardTitle>Historical Particulate Trend Analysis</CardTitle>
+          <CardDescription>Visual comparisons tracking PM10 (Heavy road dust) vs PM2.5 (Fine emissions) over multiple timelines.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-8">
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -223,7 +200,7 @@ export const AirQuality: React.FC = () => {
               <TrendChart data={dailyData} xKey="day" dataKeys={['PM10', 'PM2.5']} colors={['#00E5FF', '#10B981']} units={[' ug/m3', ' ug/m3']} type="bar" />
             </div>
           </div>
-          <div className="space-y-2 pt-4 border-t border-white/5">
+          <div className="space-y-2 pt-4 border-t border-border">
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Monthly Averages (Monsoon Impact)</span>
             <TrendChart data={monthlyData} xKey="month" dataKeys={['PM10', 'PM2.5']} colors={['#00E5FF', '#10B981']} units={[' ug/m3', ' ug/m3']} type="line" />
           </div>

@@ -23,7 +23,7 @@ export const Solutions: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Description Header */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardContent className="p-4 space-y-1">
           <h2 className="text-lg font-bold text-foreground leading-none m-0">Engineering Mitigations Dashboard</h2>
           <p className="text-xs text-muted-foreground">Evaluating traditional open haulage methods against the integrated Smart Dust Capture configuration.</p>
@@ -90,7 +90,7 @@ export const Solutions: React.FC = () => {
       {/* Comparative Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Parameter Metrics */}
-        <Card className="lg:col-span-2 glass-panel border-white/5">
+        <Card className="lg:col-span-2 glass-panel">
           <CardHeader>
             <CardTitle>Mitigation System Parameter Comparison</CardTitle>
             <CardDescription>Direct metrics contrasting leakage volumes, materials value loss, and ambient PM10 drift.</CardDescription>
@@ -108,7 +108,7 @@ export const Solutions: React.FC = () => {
         </Card>
 
         {/* Environmental impact index */}
-        <Card className="glass-panel border-white/5 flex flex-col justify-between">
+        <Card className="glass-panel flex flex-col justify-between">
           <CardHeader>
             <CardTitle>Environmental Benefits</CardTitle>
             <CardDescription>Annualized benefits expected after retrofitting a fleet of 50 dumpers.</CardDescription>
@@ -133,13 +133,13 @@ export const Solutions: React.FC = () => {
             </div>
 
             {/* Payback period */}
-            <div className="flex justify-between items-center text-xs pt-3 border-t border-white/5">
+            <div className="flex justify-between items-center text-xs pt-3 border-t border-border">
               <span className="text-muted-foreground flex items-center gap-1.5"><DollarSign className="h-4 w-4 text-yellow-500" /> Average Retrofit Payback:</span>
               <span className="font-extrabold text-primary font-mono">8.4 Months</span>
             </div>
           </CardContent>
           <CardContent className="pt-2 pb-6">
-            <div className="p-3 rounded-lg border border-white/5 bg-[#0E1528] text-[9px] text-muted-foreground leading-relaxed text-center font-bold">
+            <div className="p-3 rounded-lg border border-border bg-muted text-[9px] text-muted-foreground leading-relaxed text-center font-bold">
               Smart Dust Capture system lifecycle: <span className="text-foreground font-mono">6 - 8 Years</span> (Low wear and tear)
             </div>
           </CardContent>
@@ -147,7 +147,7 @@ export const Solutions: React.FC = () => {
       </div>
 
       {/* Lifecycle Cost analysis */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardHeader>
           <CardTitle>5-Year Maintenance Costs Projection</CardTitle>
           <CardDescription>Comparing escalating maintenance, product loss, and fine expenses of standard open dumpers vs initial retrofits.</CardDescription>

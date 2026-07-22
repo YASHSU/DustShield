@@ -68,7 +68,7 @@ export const Simulator: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Description Header */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-foreground leading-none m-0">Cargo Dust Leakage Simulator</h2>
@@ -83,7 +83,7 @@ export const Simulator: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Panel: Inputs (7 Columns) */}
         <div className="lg:col-span-7 space-y-6">
-          <Card className="glass-panel border-white/5">
+          <Card className="glass-panel">
             <CardHeader>
               <CardTitle>Haulage Configuration Parameters</CardTitle>
               <CardDescription>Configure fleet details, cargo weight, speeds, and weather conditions.</CardDescription>
@@ -165,7 +165,7 @@ export const Simulator: React.FC = () => {
           </Card>
 
           {/* Retrofit Toggles */}
-          <Card className="glass-panel border-white/5">
+          <Card className="glass-panel">
             <CardHeader>
               <CardTitle>Smart Capture Retrofits</CardTitle>
               <CardDescription>Enable active and passive mechanical devices to restrict particulate leakage.</CardDescription>
@@ -178,7 +178,7 @@ export const Simulator: React.FC = () => {
                   className={`p-3.5 rounded-xl border text-left flex flex-col justify-between h-24 transition-all duration-200 cursor-pointer ${
                     inputs.hasCover
                       ? 'border-primary/40 bg-primary/10 text-primary shadow-lg shadow-primary/5'
-                      : 'border-white/5 bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
+                      : 'border-border bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
                   }`}
                 >
                   <span className="text-[10px] font-bold uppercase tracking-wider">Tarp Cover</span>
@@ -191,7 +191,7 @@ export const Simulator: React.FC = () => {
                   className={`p-3.5 rounded-xl border text-left flex flex-col justify-between h-24 transition-all duration-200 cursor-pointer ${
                     inputs.rearDustCurtain
                       ? 'border-primary/40 bg-primary/10 text-primary shadow-lg shadow-primary/5'
-                      : 'border-white/5 bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
+                      : 'border-border bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
                   }`}
                 >
                   <span className="text-[10px] font-bold uppercase tracking-wider">Rear Dust Curtain</span>
@@ -204,7 +204,7 @@ export const Simulator: React.FC = () => {
                   className={`p-3.5 rounded-xl border text-left flex flex-col justify-between h-24 transition-all duration-200 cursor-pointer ${
                     inputs.aerodynamicDiffuser
                       ? 'border-primary/40 bg-primary/10 text-primary shadow-lg shadow-primary/5'
-                      : 'border-white/5 bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
+                      : 'border-border bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
                   }`}
                 >
                   <span className="text-[10px] font-bold uppercase tracking-wider">Aerodynamic Diffuser</span>
@@ -217,7 +217,7 @@ export const Simulator: React.FC = () => {
                   className={`p-3.5 rounded-xl border text-left flex flex-col justify-between h-24 transition-all duration-200 cursor-pointer ${
                     inputs.tailgateSeal
                       ? 'border-primary/40 bg-primary/10 text-primary shadow-lg shadow-primary/5'
-                      : 'border-white/5 bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
+                      : 'border-border bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
                   }`}
                 >
                   <span className="text-[10px] font-bold uppercase tracking-wider">Tailgate Seal</span>
@@ -230,7 +230,7 @@ export const Simulator: React.FC = () => {
                   className={`p-3.5 rounded-xl border text-left flex flex-col justify-between h-24 transition-all duration-200 cursor-pointer ${
                     inputs.filterInstalled
                       ? 'border-primary/40 bg-primary/10 text-primary shadow-lg shadow-primary/5'
-                      : 'border-white/5 bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
+                      : 'border-border bg-card/20 text-muted-foreground hover:bg-card/45 hover:text-foreground'
                   }`}
                 >
                   <span className="text-[10px] font-bold uppercase tracking-wider">Active Capture Filter</span>
@@ -239,7 +239,7 @@ export const Simulator: React.FC = () => {
               </div>
 
               {inputs.filterInstalled && (
-                <div className="p-4 rounded-xl border border-white/5 bg-card/40 mt-4 animate-fade-in">
+                <div className="p-4 rounded-xl border border-border bg-card/40 mt-4 animate-fade-in">
                   <Slider
                     label="Active Filter Efficiency"
                     min={50}
@@ -258,7 +258,7 @@ export const Simulator: React.FC = () => {
         {/* Right Panel: Output Calculations (5 Columns) */}
         <div className="lg:col-span-5 space-y-6">
           {/* Before vs After comparison */}
-          <Card className="glass-panel border-white/5 relative overflow-hidden">
+          <Card className="glass-panel relative overflow-hidden">
             <CardHeader>
               <CardTitle>Emissions Impact Report</CardTitle>
               <CardDescription>Comparative analysis showing leakage before and after engineering controls.</CardDescription>
@@ -279,7 +279,7 @@ export const Simulator: React.FC = () => {
 
               {/* Arrow Indicator */}
               <div className="flex justify-center -my-2.5">
-                <div className="h-6 w-6 rounded-full bg-[#0E1528] border border-white/5 flex items-center justify-center text-primary text-xs">
+                <div className="h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center text-primary text-xs">
                   ↓
                 </div>
               </div>
@@ -300,7 +300,7 @@ export const Simulator: React.FC = () => {
           </Card>
 
           {/* Reduction Circle */}
-          <Card className="glass-panel border-white/5">
+          <Card className="glass-panel">
             <CardContent className="p-6 flex flex-col items-center justify-center space-y-4">
               <div className="relative h-32 w-32 flex items-center justify-center">
                 <svg className="w-full h-full transform -rotate-90">
@@ -335,7 +335,7 @@ export const Simulator: React.FC = () => {
           </Card>
 
           {/* Financial & Environmental benefits */}
-          <Card className="glass-panel border-white/5">
+          <Card className="glass-panel">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm">Mitigation Value Index</CardTitle>
             </CardHeader>
@@ -361,7 +361,7 @@ export const Simulator: React.FC = () => {
               </div>
 
               {/* Financial Savings */}
-              <div className="flex justify-between items-center text-xs pt-3 border-t border-white/5">
+              <div className="flex justify-between items-center text-xs pt-3 border-t border-border">
                 <span className="text-muted-foreground flex items-center gap-1.5">
                   <DollarSign className="h-4 w-4 text-yellow-500" /> Daily Material Savings:
                 </span>

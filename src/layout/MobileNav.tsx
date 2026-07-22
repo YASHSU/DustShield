@@ -13,7 +13,7 @@ const MOBILE_LINKS = [
 ];
 
 export const MobileNav: React.FC = () => (
-  <nav className="lg:hidden border-t border-gray-100 dark:border-white/5 bg-white dark:bg-[#0A0F1D] overflow-x-auto">
+  <nav className="lg:hidden border-t border-gray-100 dark:border-border bg-white dark:bg-[#0A0F1D] overflow-x-auto">
     <div className="flex items-center gap-1 px-4 py-2 min-w-max">
       {MOBILE_LINKS.map((link) => (
         <NavLink

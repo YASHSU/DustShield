@@ -1,35 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
-import { fetchLiveTraffic } from '../api/environmentalService';
-import { TrafficReading } from '../types';
-import { TRUCK_ROUTES } from '../constants';
+import { FetchingIndicator } from '../components/ui/FetchingIndicator';
 import { TrendChart } from '../components/charts/DashboardCharts';
-import { Car, Clock, Navigation, AlertOctagon, TrendingDown, RefreshCw, Layers, AlertTriangle } from 'lucide-react';
+import { Car, Clock, Navigation, RefreshCw, Layers, AlertTriangle } from 'lucide-react';
+import { useLocationContext } from '../context/LocationContext';
+import { useEnvironmentalData } from '../hooks/useEnvironmentalData';
 
 export const Traffic: React.FC = () => {
-  const [loading, setLoading] = useState(true);
-  const [traffic, setTraffic] = useState<TrafficReading | null>(null);
+  const { selectedCity, isIndiaOverview, truckRoutes } = useLocationContext();
+  const regionLabel = isIndiaOverview ? 'India (Metro Average)' : `${selectedCity.name}, ${selectedCity.state}`;
+  const { traffic, isInitialLoading, isFetching, refetchTraffic } = useEnvironmentalData();
 
-  const loadTraffic = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchLiveTraffic();
-      setTraffic(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadTraffic();
-  }, []);
-
-  if (loading || !traffic) {
+  if (isInitialLoading || !traffic) {
     return (
-      <div className="shimmer h-[600px] border border-white/5 bg-[#0C1226]/50 rounded-xl" />
+      <div className="shimmer h-[600px] border border-border bg-muted/80 rounded-xl" />
     );
   }
 
@@ -49,16 +34,17 @@ export const Traffic: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <FetchingIndicator show={isFetching} />
       {/* Synchronization Header */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardContent className="p-4 flex justify-between items-center">
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-foreground leading-none m-0">Haulage Traffic Telemetry</h2>
-            <p className="text-xs text-muted-foreground">Monitoring heavy transport density and speeds across Raipur-Bhilai transit corridors.</p>
+            <h2 className="text-lg font-bold text-foreground leading-none m-0">Traffic Telemetry — {regionLabel}</h2>
+            <p className="text-xs text-muted-foreground">Monitoring vehicle density and congestion across {isIndiaOverview ? 'major Indian metros' : `${selectedCity.name} transit corridors`}.</p>
           </div>
           <button
-            onClick={loadTraffic}
-            className="p-2.5 rounded-lg bg-card border border-white/5 hover:bg-white/5 text-muted-foreground hover:text-foreground cursor-pointer transition-all"
+            onClick={() => refetchTraffic()}
+            className="p-2.5 rounded-lg bg-card border border-border hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer transition-all"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -68,7 +54,7 @@ export const Traffic: React.FC = () => {
       {/* Main KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Congestion Meter */}
-        <Card className="glass-panel border-white/5">
+        <Card className="glass-panel">
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Congestion Index</span>
@@ -86,7 +72,7 @@ export const Traffic: React.FC = () => {
         </Card>
 
         {/* Speed Card */}
-        <Card className="glass-panel border-white/5">
+        <Card className="glass-panel">
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Avg Vehicle Speed</span>
@@ -102,14 +88,14 @@ export const Traffic: React.FC = () => {
         </Card>
 
         {/* Heavy Vehicle Density */}
-        <Card className="glass-panel border-white/5">
+        <Card className="glass-panel">
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Heavy Hauler Density</span>
               <h3 className="text-3xl font-extrabold font-mono text-foreground leading-none m-0">
                 {traffic.heavyVehicleDensity} <span className="text-xs font-semibold text-muted-foreground">units/km</span>
               </h3>
-              <span className="text-[10px] text-red-400 font-bold uppercase">Estimated coal/sand haulers</span>
+              <span className="text-[10px] text-red-600 dark:text-red-400 font-bold uppercase">Estimated heavy vehicle haulers</span>
             </div>
             <div className="h-12 w-12 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
               <Car className="h-6 w-6" />
@@ -121,16 +107,20 @@ export const Traffic: React.FC = () => {
       {/* Corridor Segment Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Route Details Panel */}
-        <Card className="lg:col-span-2 glass-panel border-white/5">
+        <Card className="lg:col-span-2 glass-panel">
           <CardHeader>
-            <CardTitle>Corridor Segments Breakdown</CardTitle>
-            <CardDescription>Sensor tracking across critical loading bypasses and junctions.</CardDescription>
+            <CardTitle>{truckRoutes.length > 0 ? 'Corridor Segments Breakdown' : 'Regional Route Overview'}</CardTitle>
+            <CardDescription>
+              {truckRoutes.length > 0
+                ? 'Sensor tracking across critical transport corridors and junctions.'
+                : `Traffic density estimates for ${selectedCity.name}. Detailed route data available for industrial corridors.`}
+            </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-white/5 text-muted-foreground font-bold">
+                  <tr className="border-b border-border text-muted-foreground font-bold">
                     <th className="p-4 uppercase tracking-wider">Corridor Path</th>
                     <th className="p-4 uppercase tracking-wider text-center">Daily Trucks</th>
                     <th className="p-4 uppercase tracking-wider text-center">Avg Speed</th>
@@ -139,8 +129,8 @@ export const Traffic: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5 font-medium">
-                  {TRUCK_ROUTES.map((route) => (
-                    <tr key={route.id} className="hover:bg-white/5 transition-colors">
+                  {truckRoutes.length > 0 ? truckRoutes.map((route) => (
+                    <tr key={route.id} className="hover:bg-accent transition-colors">
                       <td className="p-4 flex items-center gap-2.5">
                         <Navigation className="h-4 w-4 text-primary" />
                         <span>{route.name}</span>
@@ -158,7 +148,13 @@ export const Traffic: React.FC = () => {
                         </span>
                       </td>
                     </tr>
-                  ))}
+                  )) : (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                        Select a city with detailed corridor data (e.g. Raipur–Bhilai) for route-level breakdown, or view aggregate traffic metrics above for {selectedCity.name}.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -166,7 +162,7 @@ export const Traffic: React.FC = () => {
         </Card>
 
         {/* Warning Indicator */}
-        <Card className="glass-panel border-white/5 flex flex-col justify-between">
+        <Card className="glass-panel flex flex-col justify-between">
           <CardHeader>
             <CardTitle>Bypass Advisories</CardTitle>
             <CardDescription>Live traffic directives for heavy transportation units.</CardDescription>
@@ -175,34 +171,36 @@ export const Traffic: React.FC = () => {
             <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/5 text-xs text-red-500 flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 shrink-0" />
               <div>
-                <p className="font-bold m-0 leading-none">NH-53 Tatibandh Congestion</p>
+                <p className="font-bold m-0 leading-none">{selectedCity.name} Congestion Alert</p>
                 <p className="m-0 mt-1.5 leading-relaxed text-muted-foreground">
-                  Severe congestion detected at Tatibandh Crossing. Average speeds dropped below 15 km/h. High idle times are increasing local PM10 concentration.
+                  {traffic.congestionLevel > 65
+                    ? `Severe congestion detected in ${selectedCity.name}. Average speeds at ${traffic.averageSpeed} km/h increase idle emissions and PM10 resuspension.`
+                    : `Traffic flow in ${selectedCity.name} is ${traffic.status.toLowerCase()}. Monitor peak hours between 08:00–11:00 and 17:00–21:00.`}
                 </p>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-yellow-500/20 bg-yellow-500/5 text-xs text-yellow-500 flex items-start gap-3">
+            <div className="p-4 rounded-xl border border-yellow-500/20 bg-yellow-500/5 text-xs text-yellow-800 dark:text-yellow-400 flex items-start gap-3">
               <Clock className="h-5 w-5 shrink-0" />
               <div>
-                <p className="font-bold m-0 leading-none">Bhilai Steel Plant Entry Restriction</p>
+                <p className="font-bold m-0 leading-none">{selectedCity.name} Transit Advisory</p>
                 <p className="m-0 mt-1.5 leading-relaxed text-muted-foreground">
-                  Heavy truck queuing restricted on BSP Link Road. Operations advised to route units through the Eastern bypass until 21:00.
+                  Heavy vehicle density at {traffic.heavyVehicleDensity} units/km. Consider alternate routes during peak congestion windows to reduce dust exposure in residential areas.
                 </p>
               </div>
             </div>
           </CardContent>
           <CardContent className="pt-0 pb-6">
-            <div className="p-3 rounded-lg bg-[#0E1528] border border-white/5 text-[10px] text-muted-foreground flex justify-between items-center font-bold">
+            <div className="p-3 rounded-lg bg-muted border border-border text-[10px] text-muted-foreground flex justify-between items-center font-bold">
               <span>Next Peak Hour Cycle:</span>
-              <span className="text-yellow-500 font-mono">17:00 - 20:30 (High Density)</span>
+              <span className="text-yellow-700 dark:text-yellow-400 font-mono">17:00 - 20:30 (High Density)</span>
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Predictor Chart */}
-      <Card className="glass-panel border-white/5">
+      <Card className="glass-panel">
         <CardHeader>
           <CardTitle>Temporal Peak Predictor</CardTitle>
           <CardDescription>Expected congestion indexes and heavy vehicle load distributions over a 24-hour cycle.</CardDescription>

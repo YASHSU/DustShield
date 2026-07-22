@@ -19,13 +19,13 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
         variantClasses = 'bg-secondary/10 text-secondary border border-secondary/20';
         break;
       case 'warning':
-        variantClasses = 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20';
+        variantClasses = 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 border border-yellow-500/30';
         break;
       case 'destructive':
         variantClasses = 'bg-destructive/10 text-destructive border border-destructive/20';
         break;
       case 'info':
-        variantClasses = 'bg-blue-500/10 text-blue-400 border border-blue-500/20';
+        variantClasses = 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30';
         break;
       case 'outline':
         variantClasses = 'bg-transparent text-foreground border border-border';
