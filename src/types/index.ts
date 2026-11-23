@@ -1,21 +1,37 @@
-export interface PollutantBreakdown {
-  pm25: number; // PM2.5 in ug/m3
-  pm10: number; // PM10 in ug/m3
-  no2: number;  // NO2 in ug/m3
-  so2: number;  // SO2 in ug/m3
-  co: number;   // CO in mg/m3
-  o3: number;   // Ozone in ug/m3
+export type PollutantKey = 'pm25' | 'pm10' | 'no2' | 'so2' | 'co' | 'o3';
+export type PollutantValues = Record<PollutantKey, number | null>;
+
+export interface AirSeriesPoint {
+  time: string;
+  label: string;
+  aqi: number | null;
+  pm10: number | null;
+  pm25: number | null;
+  isForecast: boolean;
 }
 
-export interface AQIReading {
+export interface AirDailyOutlook {
+  date: string;
+  label: string;
   aqi: number;
-  status: 'Good' | 'Satisfactory' | 'Moderate' | 'Poor' | 'Very Poor' | 'Severe';
-  primaryPollutant: keyof PollutantBreakdown;
-  pollutants: PollutantBreakdown;
-  stationName: string;
-  timestamp: string;
-  coordinates?: [number, number];
-  stationId?: string;
+}
+
+export interface AirQualityReading {
+  aqi: number;
+  dominant: PollutantKey;
+  /** Rolling averages used for the AQI: 24 h, or 8 h for CO and O3. */
+  averages: PollutantValues;
+  latest: PollutantValues;
+  subIndices: Partial<Record<PollutantKey, number>>;
+  updatedAt: string;
+  series: AirSeriesPoint[];
+  daily: AirDailyOutlook[];
+}
+
+export interface CityAqi {
+  city: CityLocation;
+  aqi: number;
+  dominant: PollutantKey;
 }
 
 export interface CityLocation {
@@ -30,87 +46,76 @@ export interface CityLocation {
 }
 
 export interface WeatherData {
-  temperature: number;      // Celsius
-  humidity: number;         // %
-  windSpeed: number;        // km/h
-  windDirection: number;    // degrees (0-360)
-  pressure: number;         // hPa
-  visibility: number;       // km
-  rainProbability: number;  // %
-  uvIndex: number;          // 0-11+
+  temperature: number;
+  feelsLike: number;
+  humidity: number;
+  windSpeed: number;
+  windGust: number;
+  windDirection: number;
+  pressure: number;
+  visibility: number;
+  precipitation: number;
+  rainProbability: number;
+  uvIndex: number;
+  condition: string;
   timestamp: string;
 }
 
 export interface ForecastDay {
   date: string;
+  label: string;
   tempMin: number;
   tempMax: number;
   windSpeedMax: number;
-  windDirectionAvg: number;
+  windDirection: number;
   humidityAvg: number;
   rainProbability: number;
+  rainTotal: number;
   uvIndex: number;
-  condition: string; // Sunny, Cloudy, Rainy, Windy, Dust Storm
+  condition: string;
 }
 
-export interface TrafficReading {
-  congestionLevel: number; // 0 (empty) to 100 (gridlock)
-  averageSpeed: number;    // km/h
-  heavyVehicleDensity: number; // vehicles per km
-  status: 'Low' | 'Moderate' | 'Heavy' | 'Gridlock';
-  timestamp: string;
+export interface HourlyWeather {
+  time: string;
+  label: string;
+  windSpeed: number;
+  humidity: number;
+  rainProbability: number;
+  precipitation: number;
 }
 
 export interface RouteDetails {
   id: string;
   name: string;
-  congestion: number;
-  heavyTruckCount: number;
-  averageSpeed: number;
-  dustRiskScore: number; // 0-100
-  coordinates: [number, number][]; // coordinates for Leaflet Polyline
+  cargo: string;
+  coordinates: [number, number][];
 }
 
 export interface SimulatorInputs {
-  truckType: 'Dumper (Open)' | 'Dumper (Tarp Covered)' | 'Semi-Trailer' | 'Cement Mixer' | 'Bulk Carrier';
   cargoType: 'Coal' | 'Fly Ash' | 'Iron Ore' | 'Cement' | 'Sand' | 'Aggregates';
-  payload: number;          // tons per truck
-  truckCount: number;       // number of trucks/day
-  avgSpeed: number;         // km/h
-  windSpeed: number;        // km/h
-  humidity: number;         // %
-  roadDryness: number;      // % (0-100, 100 means extremely dry and dusty)
+  payload: number;
+  truckCount: number;
+  avgSpeed: number;
+  windSpeed: number;
+  humidity: number;
+  roadDryness: number;
   hasCover: boolean;
   filterInstalled: boolean;
-  filterEfficiency: number; // % (0-100)
+  filterEfficiency: number;
   rearDustCurtain: boolean;
   aerodynamicDiffuser: boolean;
   tailgateSeal: boolean;
 }
 
 export interface SimulatorOutputs {
-  estimatedDustLeakage: number; // kg per trip
-  totalDailyDustLeakage: number; // kg per day
-  pm10Contribution: number;      // ug/m3 impact
-  materialLossKg: number;        // kg per day
-  materialLossValueINR: number;  // Rupees per day
-  dustReductionPercent: number;  // %
-  dailySavingsINR: number;       // Rupees per day
-  annualSavingsINR: number;      // Rupees per year
-  environmentalScore: number;    // 0-100 (100 is cleanest)
-  beforeLeakage: number;         // kg per trip (without filters/covers)
-  afterLeakage: number;          // kg per trip (with filters/covers)
-}
-
-export interface EngineeringSolution {
-  name: string;
-  dustLeakageKg: number;
-  pm10Impact: number;
-  materialLossKg: number;
-  maintenanceCostAnnual: number;
-  retrofitCost: number;
-  co2ReductionTons: number;
-  lifecycleYears: number;
+  totalDailyDustLeakage: number;
+  beforeDailyLeakage: number;
+  materialLossValueINR: number;
+  dustReductionPercent: number;
+  dailySavingsINR: number;
+  annualSavingsINR: number;
+  beforeLeakage: number;
+  afterLeakage: number;
 }
 
 export interface RetrofitInputs {
@@ -118,52 +123,41 @@ export interface RetrofitInputs {
   retrofitCostPerTruck: number;
   annualMaintenancePerTruck: number;
   tripsPerDayPerTruck: number;
+  otherBenefitPerTruck: number;
 }
 
 export interface RetrofitOutputs {
-  totalInvestment: number;      // INR
-  annualMaintenanceTotal: number; // INR
-  annualDustSavedKg: number;     // kg
-  annualMaterialSavedKg: number; // kg
-  annualSavingsINR: number;     // INR
-  paybackPeriodMonths: number;  // Months
-  roiPercent: number;           // % over 5 years
+  totalInvestment: number;
+  annualMaintenanceTotal: number;
+  annualDustSavedKg: number;
+  grossAnnualSavingsINR: number;
+  netAnnualSavingsINR: number;
+  /** Null when the retrofit never pays back. */
+  paybackPeriodMonths: number | null;
+  roiPercent: number;
 }
 
 export interface Recommendation {
   id: string;
   title: string;
-  description: string;
-  severity: 'info' | 'warning' | 'critical';
-  estimatedReduction: number; // %
-  actionableStep: string;
-  category: 'Wind' | 'Traffic' | 'AQI' | 'Road' | 'Operation';
+  why: string;
+  action: string;
+  priority: 'Do now' | 'Plan today' | 'Routine';
+  audience: 'Public' | 'Haulage' | 'Site managers';
 }
 
 export interface AlertItem {
   id: string;
   title: string;
   message: string;
-  timestamp: string;
-  severity: 'low' | 'medium' | 'high' | 'critical';
+  severity: 'medium' | 'high' | 'critical';
   location: string;
-  read: boolean;
 }
 
 export interface IndustrialZone {
   id: string;
   name: string;
   type: string;
-  pollutionIndex: number; // 0-100
   coordinates: [number, number];
   description: string;
-}
-
-export interface StationData {
-  id: string;
-  name: string;
-  aqi: number;
-  pm25: number;
-  pm10: number;
-  coordinates: [number, number];
 }

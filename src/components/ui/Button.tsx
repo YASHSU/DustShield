@@ -12,10 +12,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     switch (variant) {
       case 'primary':
-        variantClasses = 'bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 focus-visible:ring-gray-900';
+        variantClasses = 'bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring';
         break;
       case 'cta':
-        variantClasses = 'bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 uppercase tracking-widest font-semibold focus-visible:ring-gray-900 dark:focus-visible:ring-white';
+        variantClasses = 'bg-primary text-primary-foreground hover:bg-primary/90 font-semibold focus-visible:ring-ring';
         break;
       case 'secondary':
         variantClasses = 'bg-muted text-foreground hover:bg-muted/80 focus-visible:ring-ring';

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+/* Make dark: utilities follow the site's theme toggle instead of the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
@@ -44,66 +47,66 @@
 }
 
 :root {
-  /* IQAir-inspired light theme */
-  --background: 0 0% 100%;
-  --foreground: 0 0% 9%;
+  /* Palette drawn from the DustShield logo: paper, dust and charcoal */
+  --background: 50 22% 95%;
+  --foreground: 50 10% 13%;
 
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 9%;
+  --card: 48 30% 99%;
+  --card-foreground: 50 10% 13%;
 
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 9%;
+  --popover: 48 30% 99%;
+  --popover-foreground: 50 10% 13%;
 
-  --primary: 0 72% 51%;
-  --primary-foreground: 0 0% 100%;
+  --primary: 48 14% 24%;
+  --primary-foreground: 48 30% 97%;
 
-  --secondary: 142 60% 40%;
+  --secondary: 142 55% 30%;
   --secondary-foreground: 0 0% 100%;
 
-  --muted: 0 0% 96%;
-  --muted-foreground: 0 0% 38%;
+  --muted: 46 16% 90%;
+  --muted-foreground: 48 7% 34%;
 
-  --accent: 0 0% 96%;
-  --accent-foreground: 0 0% 9%;
+  --accent: 46 18% 91%;
+  --accent-foreground: 50 10% 13%;
 
-  --destructive: 0 84% 60%;
+  --destructive: 0 72% 45%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 0 0% 90%;
-  --input: 0 0% 90%;
-  --ring: 0 72% 51%;
+  --border: 46 13% 84%;
+  --input: 46 13% 84%;
+  --ring: 48 14% 24%;
 
   --radius: 0.75rem;
 }
 
 .dark {
-  --background: 224 25% 6%;
-  --foreground: 210 40% 98%;
+  --background: 50 8% 9%;
+  --foreground: 48 22% 93%;
 
-  --card: 224 25% 10%;
-  --card-foreground: 210 40% 98%;
+  --card: 50 7% 13%;
+  --card-foreground: 48 22% 93%;
 
-  --popover: 224 25% 6%;
-  --popover-foreground: 210 40% 98%;
+  --popover: 50 7% 13%;
+  --popover-foreground: 48 22% 93%;
 
-  --primary: 0 72% 55%;
-  --primary-foreground: 0 0% 100%;
+  --primary: 44 26% 76%;
+  --primary-foreground: 50 10% 12%;
 
-  --secondary: 142 70% 45%;
-  --secondary-foreground: 224 25% 6%;
+  --secondary: 142 50% 55%;
+  --secondary-foreground: 50 10% 10%;
 
-  --muted: 224 20% 16%;
-  --muted-foreground: 215 20% 72%;
+  --muted: 50 6% 19%;
+  --muted-foreground: 46 10% 72%;
 
-  --accent: 224 20% 16%;
-  --accent-foreground: 210 40% 98%;
+  --accent: 50 6% 19%;
+  --accent-foreground: 48 22% 93%;
 
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 75% 62%;
+  --destructive-foreground: 50 10% 10%;
 
-  --border: 224 20% 16%;
-  --input: 224 20% 16%;
-  --ring: 0 72% 55%;
+  --border: 50 6% 23%;
+  --input: 50 6% 23%;
+  --ring: 44 26% 76%;
 }
 
 * {
@@ -149,11 +152,30 @@ body {
 }
 
 .dark .glass-panel {
-  background: rgba(16, 22, 40, 0.6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
   box-shadow: none;
+}
+
+.brand-logo {
+  border-radius: 22%;
+  object-fit: contain;
+}
+
+.dark .brand-logo {
+  box-shadow: 0 0 0 1px rgba(228, 218, 195, 0.28);
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .glass-panel-hover {
@@ -194,7 +216,22 @@ body {
 }
 
 .dark .leaflet-container {
-  background-color: #0A0F1D !important;
+  background-color: #1c1b18 !important;
+}
+
+/* OpenStreetMap has no dark tiles, so darken them in dark mode. */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88);
+}
+
+.aqi-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  font: 700 11px/1 Inter, sans-serif;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 .leaflet-bar {

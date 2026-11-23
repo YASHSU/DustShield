@@ -1,188 +1,118 @@
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
+import { Download, Printer } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
-import { FetchingIndicator } from '../components/ui/FetchingIndicator';
-import { FileText, Download, Printer, CheckCircle, Table, RefreshCw } from 'lucide-react';
 import { useToast } from '../components/ui/Toast';
+import { AqiBadge, BrandLogo, CityData, CityDataGate, formatUpdated, PageHeader, SourceNote } from '../components/common';
+import { getAqiBand, getPollutant, POLLUTANTS } from '../constants/airQuality';
 import { useLocationContext } from '../context/LocationContext';
-import { useEnvironmentalData } from '../hooks/useEnvironmentalData';
+import { compassPoint } from '../utils/alerts';
+
+const csvCell = (value: string | number | null) => {
+  const text = value == null ? '' : String(value);
+  // Neutralise spreadsheet formula injection and quote every cell.
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
+const fixed = (value: number | null, digits: number) => (value == null ? null : Number(value.toFixed(digits)));
 
 export const Reports: React.FC = () => {
+  const { selectedCity } = useLocationContext();
   const { toast } = useToast();
-  const { selectedCity, isIndiaOverview } = useLocationContext();
-  const regionLabel = isIndiaOverview ? 'India (National Sample)' : `${selectedCity.name}, ${selectedCity.state}`;
-  const pollutionBoard = selectedCity.pollutionBoard ?? 'Central Pollution Control Board (CPCB)';
-  const { weather, aqiList, isInitialLoading, isFetching, refetchAll } = useEnvironmentalData();
 
-  // Native CSV download utility
-  const exportCSV = () => {
-    if (aqiList.length === 0) return;
-
-    let csvContent = 'data:text/csv;charset=utf-8,';
-    csvContent += 'Station Name,AQI,Status,PM10 (ug/m3),PM2.5 (ug/m3),SO2 (ug/m3),NO2 (ug/m3),CO (mg/m3),O3 (ug/m3),Timestamp\n';
-
-    aqiList.forEach((st) => {
-      const p = st.pollutants;
-      csvContent += `"${st.stationName}",${st.aqi},"${st.status}",${p.pm10.toFixed(1)},${p.pm25.toFixed(1)},${p.so2.toFixed(1)},${p.no2.toFixed(1)},${p.co.toFixed(1)},${p.o3.toFixed(1)},"${st.timestamp}"\n`;
-    });
-
-    const encodedUri = encodeURI(csvContent);
+  const exportCsv = ({ air, weather }: CityData) => {
+    const rows: (string | number | null)[][] = [
+      ['DustShield air quality summary (modelled, not an official CPCB record)'],
+      ['City', selectedCity.name], ['State', selectedCity.state], ['Data time (IST)', air.updatedAt],
+      ['AQI', air.aqi], ['Category', getAqiBand(air.aqi).label], ['Main pollutant', getPollutant(air.dominant).label],
+      ['Wind (km/h)', weather.windSpeed], ['Wind from', compassPoint(weather.windDirection)], ['Humidity (%)', weather.humidity],
+      [],
+      ['Pollutant', 'Average', 'Unit', 'India limit', 'Limit period', 'WHO guideline', 'WHO period', 'Above India limit'],
+      ...POLLUTANTS.map((p) => {
+        const v = air.averages[p.key];
+        return [p.label, fixed(v, 2), p.unit, p.naaqs, p.naaqsPeriod, p.who, p.whoPeriod, v == null ? 'No data' : v > p.naaqs ? 'Yes' : 'No'];
+      }),
+      [],
+      ['Date', 'Forecast peak AQI', 'Category'],
+      ...air.daily.map((d) => [d.date, d.aqi, getAqiBand(d.aqi).label]),
+    ];
+    const csv = rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `dustshield_${selectedCity.id}_report.csv`);
-    document.body.appendChild(link);
+    link.href = url;
+    link.download = `dustshield_${selectedCity.id}_${air.updatedAt.slice(0, 10)}.csv`;
     link.click();
-    document.body.removeChild(link);
-
-    toast({
-      title: 'Report Downloaded',
-      description: `Saved dustshield_${selectedCity.id}_report.csv successfully.`,
-      type: 'success'
-    });
+    URL.revokeObjectURL(url);
+    toast({ title: 'Report downloaded', description: 'The CSV opens in Excel or Google Sheets.', type: 'success' });
   };
-
-  // Native Excel download wrapper
-  const exportExcel = () => {
-    if (aqiList.length === 0) return;
-
-    // Excel opening tab-delimited sheet mock
-    let excelContent = 'data:application/vnd.ms-excel;charset=utf-8,';
-    excelContent += 'Station Name\tAQI\tStatus\tPM10\tPM2.5\tSO2\tNO2\tCO\tO3\tTimestamp\n';
-
-    aqiList.forEach((st) => {
-      const p = st.pollutants;
-      excelContent += `"${st.stationName}"\t${st.aqi}\t"${st.status}"\t${p.pm10.toFixed(1)}\t${p.pm25.toFixed(1)}\t${p.so2.toFixed(1)}\t${p.no2.toFixed(1)}\t${p.co.toFixed(1)}\t${p.o3.toFixed(1)}\t"${st.timestamp}"\n`;
-    });
-
-    const encodedUri = encodeURI(excelContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `dustshield_${selectedCity.id}_sheet.xls`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    toast({
-      title: 'Excel Exported',
-      description: `Saved dustshield_${selectedCity.id}_sheet.xls successfully.`,
-      type: 'success'
-    });
-  };
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  if (isInitialLoading || aqiList.length === 0 || !weather) {
-    return (
-      <div className="shimmer h-[600px] border border-border bg-muted/80 rounded-xl" />
-    );
-  }
 
   return (
-    <div className="space-y-6 print:bg-white print:text-black print:p-8">
-      <FetchingIndicator show={isFetching} />
-      {/* Header (hidden on print) */}
-      <Card className="glass-panel print:hidden">
-        <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-foreground leading-none m-0">Compliance Export — {regionLabel}</h2>
-            <p className="text-xs text-muted-foreground">Download standard spreadsheets or print CPCB-compliant environmental audit reports for the selected region.</p>
-          </div>
-          <button
-            onClick={() => refetchAll()}
-            className="p-2.5 rounded-lg bg-card border border-border hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer transition-all"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </button>
-        </CardContent>
-      </Card>
-
-      {/* Action Buttons (hidden on print) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 print:hidden">
-        <Button variant="outline" size="lg" onClick={exportCSV} className="gap-2 text-xs font-bold py-6 cursor-pointer">
-          <Download className="h-4.5 w-4.5 text-primary" /> Export CSV Data
-        </Button>
-        <Button variant="outline" size="lg" onClick={exportExcel} className="gap-2 text-xs font-bold py-6 cursor-pointer">
-          <FileText className="h-4.5 w-4.5 text-primary" /> Export Excel Sheet
-        </Button>
-        <Button variant="primary" size="lg" onClick={handlePrint} className="gap-2 text-xs font-bold py-6 cursor-pointer">
-          <Printer className="h-4.5 w-4.5 fill-current" /> Print Audit PDF
-        </Button>
-      </div>
-
-      {/* Compliance status certificate widget */}
-      <Card className="glass-panel print:border-black print:bg-transparent">
-        <CardHeader className="border-b border-border print:border-black">
-          <div className="flex justify-between items-center">
-            <CardTitle className="text-base font-extrabold flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-secondary" /> CPCB Compliance Audit
-            </CardTitle>
-            <Badge variant="success" className="text-xs">PASSING</Badge>
-          </div>
-          <CardDescription className="print:text-black">Official report validating particulate averages for {regionLabel} against NAAQS limits.</CardDescription>
-        </CardHeader>
-        <CardContent className="p-6 space-y-6">
-          {/* Metadata Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-xs border-b border-border print:border-black pb-6">
-            <div>
-              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">Authority</span>
-              <span className="font-semibold text-foreground print:text-black">{pollutionBoard}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">Monitoring Region</span>
-              <span className="font-semibold text-foreground print:text-black">{regionLabel}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">Wind Vector</span>
-              <span className="font-semibold text-foreground print:text-black">{weather.windSpeed.toFixed(1)} km/h ({weather.windDirection}°)</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">Audit Code</span>
-              <span className="font-mono text-primary font-bold print:text-black">DS-2026-REG05</span>
-            </div>
-          </div>
-
-          {/* Sensor tables */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-bold text-foreground print:text-black flex items-center gap-1.5">
-              <Table className="h-4.5 w-4.5 text-primary print:text-black" /> Ambient AQI Index Summary
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-border print:border-black text-muted-foreground font-bold">
-                    <th className="pb-3 uppercase tracking-wider">Station Name</th>
-                    <th className="pb-3 uppercase tracking-wider text-center">AQI Rating</th>
-                    <th className="pb-3 uppercase tracking-wider text-center">PM10</th>
-                    <th className="pb-3 uppercase tracking-wider text-center">PM2.5</th>
-                    <th className="pb-3 uppercase tracking-wider text-center">SO2</th>
-                    <th className="pb-3 uppercase tracking-wider text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 print:divide-black font-semibold text-foreground print:text-black">
-                  {aqiList.map((st, idx) => (
-                    <tr key={idx} className="hover:bg-accent transition-colors">
-                      <td className="py-3">{st.stationName}</td>
-                      <td className="py-3 text-center font-mono font-bold">{st.aqi}</td>
-                      <td className="py-3 text-center font-mono">{st.pollutants.pm10.toFixed(0)}</td>
-                      <td className="py-3 text-center font-mono">{st.pollutants.pm25.toFixed(0)}</td>
-                      <td className="py-3 text-center font-mono">{st.pollutants.so2.toFixed(0)}</td>
-                      <td className="py-3 text-right">
-                        <span className={st.aqi > 200 ? 'text-red-500 font-extrabold' : 'text-emerald-500 font-extrabold'}>
-                          {st.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="space-y-6">
+      <CityDataGate>
+        {(data) => {
+          const { air, weather } = data;
+          const exceeded = POLLUTANTS.filter((p) => (air.averages[p.key] ?? 0) > p.naaqs);
+          return (
+            <>
+              <div className="print:hidden">
+                <PageHeader
+                  eyebrow="Reports"
+                  title={`${selectedCity.name} air quality summary`}
+                  description="Download the data or print a one-page summary for your records."
+                  actions={
+                    <>
+                      <Button variant="outline" onClick={() => exportCsv(data)} className="gap-2"><Download className="h-4 w-4" /> Download CSV</Button>
+                      <Button onClick={() => window.print()} className="gap-2"><Printer className="h-4 w-4" /> Print or save PDF</Button>
+                    </>
+                  }
+                />
+              </div>
+              <Card>
+                <CardHeader className="p-6 flex-row! items-center gap-4 space-y-0!">
+                  <BrandLogo size={56} />
+                  <div>
+                    <CardTitle>Air Quality Summary: {selectedCity.name}, {selectedCity.state}</CardTitle>
+                    <p className="mt-1 text-sm text-muted-foreground">Data time {formatUpdated(air.updatedAt)} IST · Regulator: {selectedCity.pollutionBoard ?? 'CPCB'}</p>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-6 space-y-6">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div><p className="text-xs text-muted-foreground">AQI</p><p className="mt-1"><AqiBadge aqi={air.aqi} showValue /></p></div>
+                    <div><p className="text-xs text-muted-foreground">Main pollutant</p><p className="mt-1 font-semibold">{getPollutant(air.dominant).label}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Wind</p><p className="mt-1 font-semibold">{Math.round(weather.windSpeed)} km/h from {compassPoint(weather.windDirection)}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Above India limit</p><p className="mt-1 font-semibold">{exceeded.length ? exceeded.map((p) => p.label).join(', ') : 'None'}</p></div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[560px] text-sm">
+                      <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
+                        {['Pollutant', 'Average', 'India limit', 'WHO guideline', 'Status'].map((h) => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}
+                      </tr></thead>
+                      <tbody className="divide-y divide-border">
+                        {POLLUTANTS.map((p) => {
+                          const v = air.averages[p.key];
+                          return (
+                            <tr key={p.key}>
+                              <td className="py-2.5 pr-4 font-semibold">{p.label}</td>
+                              <td className="py-2.5 pr-4">{v == null ? '–' : `${p.unit === 'mg/m³' ? v.toFixed(2) : Math.round(v)} ${p.unit}`}</td>
+                              <td className="py-2.5 pr-4">{p.naaqs} ({p.naaqsPeriod})</td>
+                              <td className="py-2.5 pr-4">{p.who} ({p.whoPeriod})</td>
+                              <td className="py-2.5 pr-4">{v == null ? 'No data' : v > p.naaqs ? 'Above limit' : 'Within limit'}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <SourceNote>Screening summary from modelled data. It is not an official CPCB record, compliance certificate or legal monitoring report.</SourceNote>
+                </CardContent>
+              </Card>
+            </>
+          );
+        }}
+      </CityDataGate>
     </div>
   );
 };
+
 export default Reports;

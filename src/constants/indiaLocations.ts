@@ -1,28 +1,5 @@
-import { CityLocation, IndustrialZone, RouteDetails, StationData } from '../types';
-import { INDUSTRIAL_ZONES, AQI_STATIONS, TRUCK_ROUTES } from './index';
-
-/** Generate monitoring stations around a city center when no detailed data exists. */
-function generateCityStations(city: CityLocation): StationData[] {
-  const { latitude: lat, longitude: lng, name } = city;
-  const offsets: [number, number][] = [
-    [0, 0],
-    [0.04, 0.03],
-    [-0.03, 0.04],
-    [0.02, -0.04],
-    [-0.04, -0.02],
-  ];
-  const labels = ['CPCB Central', 'Industrial Zone', 'Residential Sector', 'Transit Hub', 'Commercial District'];
-  const baseAqi = 80 + (city.id.charCodeAt(0) % 80);
-
-  return offsets.map(([dLat, dLng], i) => ({
-    id: `${city.id}_st_${i}`,
-    name: `${name} ${labels[i]} Station`,
-    aqi: baseAqi + i * 12,
-    pm25: Math.round(baseAqi * 0.45 + i * 5),
-    pm10: Math.round(baseAqi * 0.85 + i * 10),
-    coordinates: [lat + dLat, lng + dLng] as [number, number],
-  }));
-}
+import { CityLocation, IndustrialZone, RouteDetails } from '../types';
+import { INDUSTRIAL_ZONES, TRUCK_ROUTES } from './index';
 
 export const INDIA_OVERVIEW_ID = 'india-overview';
 
@@ -115,11 +92,6 @@ export function getCitiesByState(): Record<string, CityLocation[]> {
   return grouped;
 }
 
-export function getRegionalStations(city: CityLocation): StationData[] {
-  if (city.hasDetailedData) return AQI_STATIONS;
-  return generateCityStations(city);
-}
-
 export function getRegionalIndustrialZones(city: CityLocation): IndustrialZone[] {
   if (city.hasDetailedData) return INDUSTRIAL_ZONES;
   return [];
@@ -129,16 +101,6 @@ export function getRegionalTruckRoutes(city: CityLocation): RouteDetails[] {
   if (city.hasDetailedData) return TRUCK_ROUTES;
   return [];
 }
-
-export function estimateCityAQI(city: CityLocation): number {
-  const seed = city.id.charCodeAt(0) + Math.round(city.latitude * 2) + Math.round(city.longitude);
-  return 70 + (seed % 130);
-}
-
-export const INDIA_CITY_AQI_ESTIMATES = INDIAN_CITIES.map((city) => ({
-  city,
-  avgAqi: estimateCityAQI(city),
-}));
 
 export function formatCoordinates(lat: number, lng: number): string {
   const latDir = lat >= 0 ? 'N' : 'S';

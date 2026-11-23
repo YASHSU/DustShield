@@ -1,128 +1,103 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Search, Bell, AlertCircle, User, ChevronDown, Moon, Sun } from 'lucide-react';
-import { AlertItem } from '../types';
+import { AlertCircle, Bell, ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
 import { getStoredTheme, setStoredTheme } from '../utils/theme';
-import MobileNav from './MobileNav';
+import { generateRegionalAlerts } from '../utils/alerts';
 import CityPicker from '../components/ui/CityPicker';
-import { LOGO, LOGO_HEADER_HEIGHT, LOGO_HEADER_WIDTH } from '../constants/branding';
+import QuickSearch from '../components/ui/QuickSearch';
+import { BrandLogo } from '../components/common';
+import { LOGO_HEADER_SIZE } from '../constants/branding';
+import { useLocationContext } from '../context/LocationContext';
+import { useEnvironmentalData } from '../hooks/useEnvironmentalData';
+import { NAV_GROUPS } from './navigation';
 
-interface HeaderProps {
-  alerts: AlertItem[];
-  onMarkAllRead: () => void;
-}
+const iconButton = 'p-2 rounded-full text-muted-foreground hover:bg-accent transition-colors cursor-pointer relative';
+const severityColor = { critical: 'text-red-600 dark:text-red-400', high: 'text-orange-600 dark:text-orange-400', medium: 'text-yellow-700 dark:text-yellow-400' };
 
-interface NavGroup {
-  label: string;
-  items: { name: string; path: string }[];
-}
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    label: 'Air Quality Data',
-    items: [
-      { name: 'Dashboard Overview', path: '/' },
-      { name: 'Regional AQI Metrics', path: '/aqi' },
-      { name: 'GIS Pollution Map', path: '/map' },
-    ],
-  },
-  {
-    label: 'Environmental',
-    items: [
-      { name: 'Regional Meteorology', path: '/weather' },
-      { name: 'Haulage Traffic Analysis', path: '/traffic' },
-      { name: 'Dust Leakage Simulator', path: '/simulator' },
-    ],
-  },
-  {
-    label: 'Impact',
-    items: [
-      { name: 'Engineering Mitigations', path: '/solutions' },
-      { name: 'Economic Benefit Calculator', path: '/cost' },
-      { name: 'AI Operations Panel', path: '/recommendations' },
-      { name: 'Compliance & Export Reports', path: '/reports' },
-    ],
-  },
-];
-
-export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
+export const Header: React.FC = () => {
   const location = useLocation();
+  const { selectedCity, isIndiaOverview } = useLocationContext();
+  const { air, weather } = useEnvironmentalData();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [showAlertsMenu, setShowAlertsMenu] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [showAlerts, setShowAlerts] = useState(false);
+  const [seen, setSeen] = useState<string[]>([]);
   const [isDark, setIsDark] = useState(() => getStoredTheme() === 'dark');
   const navRef = useRef<HTMLElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  const alerts = useMemo(
+    () => (isIndiaOverview ? [] : generateRegionalAlerts(selectedCity, air, weather)),
+    [isIndiaOverview, selectedCity, air, weather],
+  );
+  const unread = alerts.filter((a) => !seen.includes(`${selectedCity.id}:${a.id}`));
 
   useEffect(() => {
     setStoredTheme(isDark ? 'dark' : 'light');
   }, [isDark]);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+    setOpenMenu(null);
+    setMobileOpen(false);
+    setShowAlerts(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) setOpenMenu(null);
+      if (alertRef.current && !alertRef.current.contains(e.target as Node)) setShowAlerts(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
         setOpenMenu(null);
+        setShowAlerts(false);
+        setMobileOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
   }, []);
 
-  const unreadAlerts = alerts.filter((a) => !a.read);
-
-  const isGroupActive = (group: NavGroup) =>
-    group.items.some((item) => item.path === location.pathname);
+  const toggleAlerts = () => {
+    if (!showAlerts) setSeen((prev) => [...new Set([...prev, ...alerts.map((a) => `${selectedCity.id}:${a.id}`)])]);
+    setShowAlerts(!showAlerts);
+  };
 
   return (
-    <header className="sticky top-0 z-50 bg-white dark:bg-[#0A0F1D] border-b border-gray-100 dark:border-border shrink-0">
-      <div className="flex items-center justify-between h-16 px-6 lg:px-10 max-w-[1440px] mx-auto">
-        {/* Logo */}
-        <NavLink to="/" className="flex items-center gap-2.5 shrink-0">
-          <img
-            src={LOGO.src}
-            alt="DustShield logo"
-            width={LOGO.width}
-            height={LOGO.height}
-            className="object-contain shrink-0"
-            style={{ height: LOGO_HEADER_HEIGHT, width: LOGO_HEADER_WIDTH }}
-          />
-          <span className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">DustShield</span>
+    <header className="sticky top-0 z-[1100] bg-card border-b border-border shrink-0 print:hidden">
+      <div className="flex items-center justify-between gap-2 h-16 px-4 lg:px-10 max-w-[1440px] mx-auto">
+        <NavLink to="/" className="flex items-center gap-2.5 shrink-0 rounded-lg" aria-label="DustShield home">
+          <BrandLogo size={LOGO_HEADER_SIZE} decorative />
+          <span className="hidden min-[420px]:block text-xl font-bold text-foreground tracking-tight">DustShield</span>
         </NavLink>
 
-        {/* Center Navigation */}
-        <nav ref={navRef} className="hidden lg:flex items-center gap-1">
+        <nav ref={navRef} aria-label="Main" className="hidden lg:flex items-center gap-1">
           {NAV_GROUPS.map((group) => {
-            const active = isGroupActive(group);
+            const active = group.items.some((item) => item.path === location.pathname);
             const isOpen = openMenu === group.label;
-
             return (
               <div key={group.label} className="relative">
                 <button
                   onClick={() => setOpenMenu(isOpen ? null : group.label)}
-                  className={`flex items-center gap-1 px-4 py-2 rounded-full text-sm font-medium transition-all cursor-pointer ${
-                    active || isOpen
-                      ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10'
-                  }`}
+                  aria-expanded={isOpen}
+                  className={`flex items-center gap-1 px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer ${active || isOpen ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}
                 >
                   {group.label}
                   <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
-
                 {isOpen && (
-                  <div className="nav-dropdown absolute top-full left-0 mt-2 w-64 bg-white dark:bg-[#111827] rounded-2xl shadow-lg border border-gray-100 dark:border-white/10 py-2 overflow-hidden">
+                  <div className="nav-dropdown absolute top-full left-0 mt-2 w-80 bg-popover rounded-2xl shadow-xl border border-border p-2">
                     {group.items.map((item) => (
-                      <NavLink
-                        key={item.path}
-                        to={item.path}
-                        onClick={() => setOpenMenu(null)}
-                        className={({ isActive }) =>
-                          `block px-5 py-2.5 text-sm transition-colors ${
-                            isActive
-                              ? 'text-gray-900 dark:text-white font-semibold bg-gray-50 dark:bg-white/5'
-                              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-accent'
-                          }`
-                        }
-                      >
-                        {item.name}
+                      <NavLink key={item.path} to={item.path} end onClick={() => setOpenMenu(null)} className={({ isActive }) => `flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors ${isActive ? 'bg-accent' : 'hover:bg-accent'}`}>
+                        <item.icon className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                        <span>
+                          <span className="block text-sm font-semibold text-foreground">{item.name}</span>
+                          <span className="block text-xs text-muted-foreground">{item.description}</span>
+                        </span>
                       </NavLink>
                     ))}
                   </div>
@@ -132,98 +107,58 @@ export const Header: React.FC<HeaderProps> = ({ alerts, onMarkAllRead }) => {
           })}
         </nav>
 
-        {/* Right Utilities */}
-        <div className="flex items-center gap-2">
-          <button
-            className="p-2 rounded-full text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
-            title="Search"
-          >
-            <Search className="h-5 w-5" />
-          </button>
-
+        <div className="flex items-center gap-0.5 sm:gap-1">
           <CityPicker />
-
-          <button
-            onClick={() => setIsDark(!isDark)}
-            className="p-2 rounded-full text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          >
+          <QuickSearch />
+          <button onClick={() => setIsDark(!isDark)} className={`${iconButton} hidden min-[380px]:block`} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} title={isDark ? 'Light mode' : 'Dark mode'}>
             {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </button>
 
-          <div className="relative">
-            <button
-              onClick={() => setShowAlertsMenu(!showAlertsMenu)}
-              className="p-2 rounded-full text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors cursor-pointer relative"
-            >
+          <div ref={alertRef} className="relative">
+            <button onClick={toggleAlerts} className={iconButton} aria-label={`Alerts, ${unread.length} new`} aria-expanded={showAlerts}>
               <Bell className="h-5 w-5" />
-              {unreadAlerts.length > 0 && (
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#E02020]" />
-              )}
+              {unread.length > 0 && <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-600" />}
             </button>
-
-            {showAlertsMenu && (
-              <div className="absolute right-0 mt-3 w-80 bg-white dark:bg-[#111827] border border-gray-100 dark:border-white/10 rounded-2xl shadow-xl z-50 overflow-hidden nav-dropdown">
-                <div className="p-4 border-b border-gray-100 dark:border-border flex items-center justify-between">
-                  <span className="text-xs font-bold text-gray-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                    <AlertCircle className="h-4 w-4 text-[#E02020]" /> Active Hazards
-                  </span>
-                  {unreadAlerts.length > 0 && (
-                    <button
-                      onClick={() => {
-                        onMarkAllRead();
-                        setShowAlertsMenu(false);
-                      }}
-                      className="text-xs font-semibold text-[#E02020] hover:underline cursor-pointer"
-                    >
-                      Clear All
-                    </button>
-                  )}
-                </div>
-                <div className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-white/5">
+            {showAlerts && (
+              <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 mt-3 sm:w-80 bg-popover border border-border rounded-2xl shadow-xl overflow-hidden nav-dropdown">
+                <p className="p-4 border-b border-border text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <AlertCircle className="h-4 w-4" aria-hidden="true" /> Alerts for {selectedCity.name}
+                </p>
+                <div className="max-h-72 overflow-y-auto divide-y divide-border">
                   {alerts.length === 0 ? (
-                    <div className="p-6 text-center text-sm text-muted-foreground">No active warnings detected.</div>
-                  ) : (
-                    alerts.map((alert) => (
-                      <div
-                        key={alert.id}
-                        className={`p-4 text-sm space-y-1 hover:bg-gray-50 dark:hover:bg-accent transition-colors ${
-                          !alert.read ? 'bg-red-50 dark:bg-red-500/5' : ''
-                        }`}
-                      >
-                        <div className="flex justify-between items-start">
-                          <span
-                            className={`font-bold uppercase tracking-wider text-[10px] ${
-                              alert.severity === 'critical'
-                                ? 'text-red-600 dark:text-red-400'
-                                : alert.severity === 'high'
-                                  ? 'text-orange-600 dark:text-orange-400'
-                                  : 'text-yellow-700 dark:text-yellow-400'
-                            }`}
-                          >
-                            {alert.severity} • {alert.location}
-                          </span>
-                          <span className="text-[10px] text-gray-400 font-mono">{alert.timestamp}</span>
-                        </div>
-                        <p className="font-semibold text-gray-900 dark:text-white leading-snug">{alert.title}</p>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{alert.message}</p>
-                      </div>
-                    ))
-                  )}
+                    <p className="p-6 text-center text-sm text-muted-foreground">{isIndiaOverview ? 'Choose a city to see local alerts.' : 'No active alerts.'}</p>
+                  ) : alerts.map((alert) => (
+                    <div key={alert.id} className="p-4 space-y-1">
+                      <p className={`text-[11px] font-bold uppercase tracking-wide ${severityColor[alert.severity]}`}>{alert.severity}</p>
+                      <p className="text-sm font-semibold text-foreground">{alert.title}</p>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{alert.message}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
           </div>
 
-          <button
-            className="p-2 rounded-full text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
-            title="Account"
-          >
-            <User className="h-5 w-5" />
+          <button onClick={() => setMobileOpen(!mobileOpen)} className={`${iconButton} lg:hidden`} aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileOpen}>
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
-      <MobileNav />
+
+      {mobileOpen && (
+        <nav aria-label="Mobile" className="lg:hidden border-t border-border bg-card max-h-[calc(100vh-4rem)] overflow-y-auto px-4 py-3 grid sm:grid-cols-2 gap-4">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label}>
+              <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.label}</p>
+              {group.items.map((item) => (
+                <NavLink key={item.path} to={item.path} end className={({ isActive }) => `flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-medium text-foreground ${isActive ? 'bg-accent' : 'hover:bg-accent'}`}>
+                  <item.icon className="h-4.5 w-4.5 text-muted-foreground" aria-hidden="true" /> {item.name}
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+      )}
     </header>
   );
 };

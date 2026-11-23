@@ -1,247 +1,262 @@
 import axios from 'axios';
-import { AQIReading, WeatherData, ForecastDay, TrafficReading } from '../types';
-import { StationData } from '../types';
+import {
+  AirDailyOutlook,
+  AirQualityReading,
+  AirSeriesPoint,
+  CityAqi,
+  CityLocation,
+  ForecastDay,
+  HourlyWeather,
+  PollutantKey,
+  PollutantValues,
+  WeatherData,
+} from '../types';
+import { POLLUTANTS, subIndex } from '../constants/airQuality';
 
-const API_TIMEOUT_MS = 3500;
+const http = axios.create({ timeout: 12000 });
+const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
+const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
+const TIMEZONE = 'Asia/Kolkata';
+const AIR_FIELDS = 'pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone';
 
-const http = axios.create({ timeout: API_TIMEOUT_MS });
+const WEATHER_CODES: Record<number, string> = {
+  0: 'Clear', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
+  45: 'Fog', 48: 'Rime fog',
+  51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle', 56: 'Freezing drizzle', 57: 'Freezing drizzle',
+  61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain',
+  71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains',
+  80: 'Light showers', 81: 'Showers', 82: 'Violent showers', 85: 'Snow showers', 86: 'Snow showers',
+  95: 'Thunderstorm', 96: 'Thunderstorm with hail', 99: 'Thunderstorm with hail',
+};
 
-export async function fetchLiveWeather(
-  latitude: number,
-  longitude: number
-): Promise<{ current: WeatherData; forecast: ForecastDay[] }> {
-  try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max&timezone=auto`;
-    const response = await http.get(url);
-    const data = response.data;
+interface AirHourly {
+  time: string[];
+  pm10: (number | null)[];
+  pm2_5: (number | null)[];
+  carbon_monoxide: (number | null)[];
+  nitrogen_dioxide: (number | null)[];
+  sulphur_dioxide: (number | null)[];
+  ozone: (number | null)[];
+}
 
-    const currentData: WeatherData = {
-      temperature: data.current.temperature_2m,
-      humidity: data.current.relative_humidity_2m,
-      windSpeed: data.current.wind_speed_10m,
-      windDirection: data.current.wind_direction_10m,
-      pressure: data.current.surface_pressure,
-      visibility: 10,
-      rainProbability: data.daily.precipitation_probability_max[0] || 0,
-      uvIndex: data.daily.uv_index_max[0] || 4,
-      timestamp: new Date(data.current.time).toLocaleTimeString(),
-    };
-
-    const conditionMap: Record<number, string> = {
-      0: 'Sunny',
-      1: 'Clear', 2: 'Clear', 3: 'Cloudy',
-      45: 'Foggy', 48: 'Foggy',
-      51: 'Drizzle', 53: 'Drizzle', 55: 'Drizzle',
-      61: 'Rainy', 63: 'Rainy', 65: 'Rainy',
-      71: 'Snowy', 73: 'Snowy', 75: 'Snowy',
-      80: 'Rain Showers', 81: 'Rain Showers', 82: 'Rain Showers',
-      95: 'Thunderstorm', 96: 'Thunderstorm', 99: 'Thunderstorm',
-    };
-
-    const forecast: ForecastDay[] = data.daily.time.map((timeStr: string, index: number) => {
-      const code = data.daily.weather_code[index];
-      const simulatedWindDir = (currentData.windDirection + index * 25) % 360;
-      return {
-        date: new Date(timeStr).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }),
-        tempMin: data.daily.temperature_2m_min[index],
-        tempMax: data.daily.temperature_2m_max[index],
-        windSpeedMax: Math.round(data.daily.temperature_2m_max[index] * 0.6),
-        windDirectionAvg: simulatedWindDir,
-        humidityAvg: 50 + Math.round(Math.sin(index) * 15),
-        rainProbability: data.daily.precipitation_probability_max[index] || 0,
-        uvIndex: data.daily.uv_index_max[index] || 5,
-        condition: conditionMap[code] || (data.daily.precipitation_probability_max[index] > 55 ? 'Rainy' : 'Cloudy'),
-      };
-    });
-
-    return { current: currentData, forecast };
-  } catch (error) {
-    console.warn('Weather API failed, falling back to mock data:', error);
-    return getMockWeather(latitude, longitude);
+function seriesFor(hourly: AirHourly, key: PollutantKey): (number | null)[] {
+  switch (key) {
+    case 'pm10': return hourly.pm10;
+    case 'pm25': return hourly.pm2_5;
+    case 'no2': return hourly.nitrogen_dioxide;
+    case 'so2': return hourly.sulphur_dioxide;
+    case 'o3': return hourly.ozone;
+    // API reports CO in µg/m³; CPCB breakpoints use mg/m³.
+    case 'co': return hourly.carbon_monoxide.map((v) => (v == null ? null : v / 1000));
   }
 }
 
-export async function fetchLiveAQI(
-  latitude: number,
-  longitude: number,
-  fallbackStations: StationData[] = []
-): Promise<AQIReading[]> {
-  try {
-    const url = `https://api.openaq.org/v2/latest?coordinates=${latitude},${longitude}&radius=50000&limit=5`;
-    const response = await http.get(url);
-    const results = response.data.results;
+/** Mean of the trailing window, requiring at least 75% of hours to be present. */
+function rollingMean(values: (number | null)[], end: number, window: number): number | null {
+  const slice = values.slice(Math.max(0, end - window + 1), end + 1).filter((v): v is number => v != null);
+  if (slice.length < Math.ceil(window * 0.75)) return null;
+  return slice.reduce((sum, v) => sum + v, 0) / slice.length;
+}
 
-    if (!results || results.length === 0) {
-      throw new Error('No OpenAQ stations found in radius');
+/** CPCB rule: at least three pollutants, including PM2.5 or PM10; AQI is the worst sub-index. */
+function aqiAt(all: Record<PollutantKey, (number | null)[]>, index: number) {
+  const averages = {} as PollutantValues;
+  const subIndices: Partial<Record<PollutantKey, number>> = {};
+  for (const p of POLLUTANTS) {
+    const mean = rollingMean(all[p.key], index, p.window);
+    averages[p.key] = mean;
+    if (mean != null) subIndices[p.key] = subIndex(p.key, mean);
+  }
+  const entries = Object.entries(subIndices) as [PollutantKey, number][];
+  const hasPm = subIndices.pm10 != null || subIndices.pm25 != null;
+  if (entries.length < 3 || !hasPm) return null;
+  const [dominant, aqi] = entries.reduce((worst, e) => (e[1] > worst[1] ? e : worst));
+  return { aqi, dominant, averages, subIndices };
+}
+
+function istHourKey(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:00`;
+}
+
+export const formatDay = (date: string) =>
+  new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+
+const formatHour = (time: string) => {
+  const d = new Date(time);
+  return `${d.toLocaleDateString('en-IN', { weekday: 'short' })} ${time.slice(11, 16)}`;
+};
+
+function parseAir(hourly: AirHourly): AirQualityReading {
+  const all = Object.fromEntries(POLLUTANTS.map((p) => [p.key, seriesFor(hourly, p.key)])) as Record<PollutantKey, (number | null)[]>;
+  const key = istHourKey();
+  let nowIndex = hourly.time.indexOf(key);
+  if (nowIndex < 0) nowIndex = hourly.time.filter((t) => t <= key).length - 1;
+
+  // Model data can lag: step back to the most recent hour that yields a valid AQI.
+  let index = nowIndex;
+  let result = index >= 0 ? aqiAt(all, index) : null;
+  while (!result && index > 0 && nowIndex - index < 12) {
+    index -= 1;
+    result = aqiAt(all, index);
+  }
+  if (!result) throw new Error('Not enough pollutant data to calculate AQI');
+
+  const latest = Object.fromEntries(POLLUTANTS.map((p) => [p.key, all[p.key][index] ?? null])) as PollutantValues;
+
+  const series: AirSeriesPoint[] = [];
+  const peaks = new Map<string, number>();
+  hourly.time.forEach((time, i) => {
+    const point = aqiAt(all, i);
+    if (i >= index - 24) {
+      series.push({
+        time,
+        label: formatHour(time),
+        aqi: point?.aqi ?? null,
+        pm10: hourly.pm10[i] == null ? null : Math.round(hourly.pm10[i] as number),
+        pm25: hourly.pm2_5[i] == null ? null : Math.round(hourly.pm2_5[i] as number),
+        isForecast: i > index,
+      });
     }
+    if (point && i >= index) {
+      const date = time.slice(0, 10);
+      peaks.set(date, Math.max(peaks.get(date) ?? 0, point.aqi));
+    }
+  });
 
-    return results.map((item: {
-      location: string;
-      lastUpdated?: string;
-      coordinates?: { latitude: number; longitude: number };
-      measurements?: { parameter: string; value: number }[];
-    }, idx: number) => {
-      const measurements = item.measurements || [];
-      const pm25Item = measurements.find((m) => m.parameter === 'pm25');
-      const pm10Item = measurements.find((m) => m.parameter === 'pm10');
-      const no2Item = measurements.find((m) => m.parameter === 'no2');
-      const so2Item = measurements.find((m) => m.parameter === 'so2');
-      const coItem = measurements.find((m) => m.parameter === 'co');
-      const o3Item = measurements.find((m) => m.parameter === 'o3');
-
-      const pm25 = pm25Item ? pm25Item.value : 55 + Math.random() * 60;
-      const pm10 = pm10Item ? pm10Item.value : pm25 * 1.8 + Math.random() * 20;
-      const no2 = no2Item ? no2Item.value : 18 + Math.random() * 15;
-      const so2 = so2Item ? so2Item.value : 12 + Math.random() * 10;
-      const co = coItem ? coItem.value : 0.8 + Math.random() * 0.8;
-      const o3 = o3Item ? o3Item.value : 25 + Math.random() * 20;
-
-      const aqi = calculateAQIFromPM10(pm10);
-      const status = getAQIStatus(aqi);
-      const fallback = fallbackStations[idx % Math.max(fallbackStations.length, 1)];
-
-      const coords: [number, number] | undefined = item.coordinates
-        ? [item.coordinates.latitude, item.coordinates.longitude]
-        : fallback?.coordinates;
-
-      return {
-        aqi,
-        status,
-        primaryPollutant: 'pm10',
-        pollutants: { pm25, pm10, no2, so2, co, o3 },
-        stationName: item.location || fallback?.name || `Station ${idx + 1}`,
-        timestamp: new Date(item.lastUpdated || Date.now()).toLocaleTimeString(),
-        coordinates: coords,
-        stationId: fallback?.id,
-      };
-    });
-  } catch (error) {
-    console.warn('AQI API failed, falling back to mock data:', error);
-    return getMockAQI(fallbackStations);
-  }
-}
-
-export async function fetchLiveTraffic(cityName?: string): Promise<TrafficReading> {
-  const hour = new Date().getHours();
-  let congestionLevel = 35;
-  let averageSpeed = 48;
-  let heavyVehicleDensity = 12;
-
-  const isMetro = cityName && ['Delhi', 'Mumbai', 'Bengaluru', 'Kolkata', 'Chennai', 'Hyderabad', 'Pune', 'Ahmedabad'].some(
-    (m) => cityName.includes(m)
-  );
-
-  if ((hour >= 8 && hour <= 11) || (hour >= 17 && hour <= 21)) {
-    congestionLevel = isMetro ? 82 + Math.round(Math.random() * 12) : 75 + Math.round(Math.random() * 15);
-    averageSpeed = isMetro ? 18 + Math.round(Math.random() * 6) : 22 + Math.round(Math.random() * 8);
-    heavyVehicleDensity = isMetro ? 18 + Math.round(Math.random() * 8) : 32 + Math.round(Math.random() * 10);
-  } else if (hour >= 22 || hour <= 4) {
-    congestionLevel = 45 + Math.round(Math.random() * 10);
-    averageSpeed = 38 + Math.round(Math.random() * 6);
-    heavyVehicleDensity = 42 + Math.round(Math.random() * 12);
-  } else {
-    congestionLevel = 50 + Math.round(Math.random() * 10);
-    averageSpeed = 40 + Math.round(Math.random() * 5);
-    heavyVehicleDensity = 20 + Math.round(Math.random() * 8);
-  }
-
-  let status: TrafficReading['status'] = 'Moderate';
-  if (congestionLevel < 40) status = 'Low';
-  else if (congestionLevel < 65) status = 'Moderate';
-  else if (congestionLevel < 85) status = 'Heavy';
-  else status = 'Gridlock';
+  const daily: AirDailyOutlook[] = [...peaks.entries()].map(([date, aqi]) => ({ date, label: formatDay(date), aqi }));
 
   return {
-    congestionLevel,
-    averageSpeed,
-    heavyVehicleDensity,
-    status,
-    timestamp: new Date().toLocaleTimeString(),
+    aqi: result.aqi,
+    dominant: result.dominant,
+    averages: result.averages,
+    subIndices: result.subIndices,
+    latest,
+    updatedAt: hourly.time[index],
+    series,
+    daily,
   };
 }
 
-function getAQIStatus(aqi: number): AQIReading['status'] {
-  if (aqi <= 50) return 'Good';
-  if (aqi <= 100) return 'Satisfactory';
-  if (aqi <= 200) return 'Moderate';
-  if (aqi <= 300) return 'Poor';
-  if (aqi <= 400) return 'Very Poor';
-  return 'Severe';
+export async function fetchAirQuality(latitude: number, longitude: number): Promise<AirQualityReading> {
+  const { data } = await http.get(AIR_URL, {
+    params: { latitude, longitude, hourly: AIR_FIELDS, past_days: 2, forecast_days: 5, timezone: TIMEZONE },
+  });
+  return parseAir(data.hourly);
 }
 
-function calculateAQIFromPM10(pm10: number): number {
-  if (pm10 <= 50) return pm10;
-  if (pm10 <= 100) return 50 + ((pm10 - 50) * 50) / 50;
-  if (pm10 <= 250) return 100 + ((pm10 - 100) * 100) / 150;
-  if (pm10 <= 350) return 200 + ((pm10 - 250) * 100) / 100;
-  if (pm10 <= 430) return 300 + ((pm10 - 350) * 100) / 80;
-  return 400 + ((pm10 - 430) * 100) / 70;
+export async function fetchIndiaAirQuality(cities: CityLocation[]): Promise<CityAqi[]> {
+  const { data } = await http.get(AIR_URL, {
+    timeout: 20000,
+    params: {
+      latitude: cities.map((c) => c.latitude).join(','),
+      longitude: cities.map((c) => c.longitude).join(','),
+      hourly: AIR_FIELDS,
+      past_days: 2,
+      forecast_days: 1,
+      timezone: TIMEZONE,
+    },
+  });
+  const rows = Array.isArray(data) ? data : [data];
+  const results: CityAqi[] = [];
+  rows.forEach((row: { hourly: AirHourly }, i: number) => {
+    try {
+      const reading = parseAir(row.hourly);
+      results.push({ city: cities[i], aqi: reading.aqi, dominant: reading.dominant });
+    } catch {
+      /* Leave out cities without enough data rather than estimating them. */
+    }
+  });
+  return results.sort((a, b) => b.aqi - a.aqi);
 }
 
-function getMockWeather(lat: number, lng: number): { current: WeatherData; forecast: ForecastDay[] } {
-  const seed = Math.abs(Math.round(lat * 10 + lng));
+/** AQI at arbitrary coordinates; null where the model lacks enough data. */
+export async function fetchAqiAtPoints(points: [number, number][]): Promise<(number | null)[]> {
+  const { data } = await http.get(AIR_URL, {
+    timeout: 15000,
+    params: {
+      latitude: points.map((p) => p[0].toFixed(3)).join(','),
+      longitude: points.map((p) => p[1].toFixed(3)).join(','),
+      hourly: AIR_FIELDS,
+      past_days: 2,
+      forecast_days: 1,
+      timezone: TIMEZONE,
+    },
+  });
+  const rows = Array.isArray(data) ? data : [data];
+  return rows.map((row: { hourly: AirHourly }) => {
+    try {
+      return parseAir(row.hourly).aqi;
+    } catch {
+      return null;
+    }
+  });
+}
+
+export async function fetchWeather(latitude: number, longitude: number): Promise<{
+  current: WeatherData;
+  forecast: ForecastDay[];
+  hourly: HourlyWeather[];
+}> {
+  const { data } = await http.get(WEATHER_URL, {
+    params: {
+      latitude,
+      longitude,
+      current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility',
+      hourly: 'relative_humidity_2m,wind_speed_10m,precipitation_probability,precipitation',
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean',
+      forecast_days: 7,
+      timezone: TIMEZONE,
+    },
+  });
+
+  const c = data.current;
+  const d = data.daily;
   const current: WeatherData = {
-    temperature: 28 + (seed % 12),
-    humidity: 40 + (seed % 30),
-    windSpeed: 12 + (seed % 18),
-    windDirection: (seed * 7) % 360,
-    pressure: 1000 + (seed % 10),
-    visibility: 8 + (seed % 4),
-    rainProbability: seed % 40,
-    uvIndex: 6 + (seed % 4),
-    timestamp: new Date().toLocaleTimeString(),
+    temperature: c.temperature_2m,
+    feelsLike: c.apparent_temperature,
+    humidity: c.relative_humidity_2m,
+    windSpeed: c.wind_speed_10m,
+    windGust: c.wind_gusts_10m,
+    windDirection: c.wind_direction_10m,
+    pressure: c.surface_pressure,
+    visibility: (c.visibility ?? 0) / 1000,
+    precipitation: c.precipitation,
+    rainProbability: d.precipitation_probability_max[0] ?? 0,
+    uvIndex: d.uv_index_max[0] ?? 0,
+    condition: WEATHER_CODES[c.weather_code] ?? 'Unknown',
+    timestamp: c.time,
   };
 
-  const days = ['Today', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-  const forecast: ForecastDay[] = days.map((day, idx) => ({
-    date: day === 'Today' ? 'Today' : `${day}, ${22 + idx} Jul`,
-    tempMin: current.temperature - 6 + idx,
-    tempMax: current.temperature + idx,
-    windSpeedMax: current.windSpeed + Math.round(Math.sin(idx) * 8),
-    windDirectionAvg: (current.windDirection + idx * 30) % 360,
-    humidityAvg: current.humidity + idx * 2,
-    rainProbability: idx === 5 || idx === 6 ? 60 : seed % 20,
-    uvIndex: 9 - Math.round(idx / 2),
-    condition: idx === 5 || idx === 6 ? 'Rainy' : idx === 2 ? 'Windy' : 'Sunny',
+  const forecast: ForecastDay[] = d.time.map((date: string, i: number) => ({
+    date,
+    label: i === 0 ? 'Today' : formatDay(date),
+    tempMin: d.temperature_2m_min[i],
+    tempMax: d.temperature_2m_max[i],
+    windSpeedMax: d.wind_speed_10m_max[i],
+    windDirection: d.wind_direction_10m_dominant[i],
+    humidityAvg: d.relative_humidity_2m_mean[i],
+    rainProbability: d.precipitation_probability_max[i] ?? 0,
+    rainTotal: d.precipitation_sum[i] ?? 0,
+    uvIndex: d.uv_index_max[i] ?? 0,
+    condition: WEATHER_CODES[d.weather_code[i]] ?? 'Unknown',
   }));
 
-  return { current, forecast };
-}
+  const nowKey = istHourKey();
+  const hourly: HourlyWeather[] = data.hourly.time
+    .map((time: string, i: number) => ({
+      time,
+      label: formatHour(time),
+      windSpeed: data.hourly.wind_speed_10m[i],
+      humidity: data.hourly.relative_humidity_2m[i],
+      rainProbability: data.hourly.precipitation_probability[i] ?? 0,
+      precipitation: data.hourly.precipitation[i] ?? 0,
+    }))
+    .filter((h: HourlyWeather) => h.time >= nowKey)
+    .slice(0, 48);
 
-function getMockAQI(fallbackStations: StationData[]): AQIReading[] {
-  if (fallbackStations.length === 0) {
-    return [{
-      aqi: 120,
-      status: 'Moderate',
-      primaryPollutant: 'pm10',
-      pollutants: { pm25: 55, pm10: 130, no2: 25, so2: 14, co: 0.9, o3: 35 },
-      stationName: 'Central Monitoring Station',
-      timestamp: new Date().toLocaleTimeString(),
-    }];
-  }
-
-  return fallbackStations.map((st) => {
-    const variance = (Math.random() - 0.5) * 15;
-    const pm10 = Math.max(25, Math.round(st.pm10 + variance));
-    const pm25 = Math.max(10, Math.round(st.pm25 + variance * 0.4));
-    const aqi = calculateAQIFromPM10(pm10);
-
-    return {
-      aqi,
-      status: getAQIStatus(aqi),
-      primaryPollutant: 'pm10' as const,
-      pollutants: {
-        pm25,
-        pm10,
-        no2: Math.round(25 + (Math.random() - 0.5) * 10),
-        so2: Math.round(14 + (Math.random() - 0.5) * 6),
-        co: Number((0.9 + (Math.random() - 0.5) * 0.4).toFixed(1)),
-        o3: Math.round(35 + (Math.random() - 0.5) * 15),
-      },
-      stationName: st.name,
-      timestamp: new Date().toLocaleTimeString(),
-      coordinates: st.coordinates,
-      stationId: st.id,
-    };
-  });
+  return { current, forecast, hourly };
 }

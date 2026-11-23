@@ -1,212 +1,88 @@
-import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
-import { Select } from '../components/ui/Select';
-import { Badge } from '../components/ui/Badge';
-import { FetchingIndicator } from '../components/ui/FetchingIndicator';
-import { AQIGauge, TrendChart, PollutantsRadarChart } from '../components/charts/DashboardCharts';
-import { AlertCircle, CheckCircle, ShieldAlert, RefreshCw } from 'lucide-react';
+import React from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
+import { TrendChart } from '../components/charts/DashboardCharts';
+import { AqiBadge, AqiScale, CityDataGate, formatUpdated, PageHeader, RefreshButton, SourceNote } from '../components/common';
+import { AQI_BANDS, getAqiBand, getPollutant, POLLUTANTS } from '../constants/airQuality';
 import { useLocationContext } from '../context/LocationContext';
-import { useEnvironmentalData } from '../hooks/useEnvironmentalData';
+
+const format = (value: number | null, unit: string) => (value == null ? '–' : unit === 'mg/m³' ? value.toFixed(2) : Math.round(value).toString());
 
 export const AirQuality: React.FC = () => {
-  const { selectedCity, isIndiaOverview } = useLocationContext();
-  const regionLabel = isIndiaOverview ? 'India (sample region)' : `${selectedCity.name}, ${selectedCity.state}`;
-  const { aqiList, isInitialLoading, isFetching, refetchAQI } = useEnvironmentalData();
-  const [selectedStationIndex, setSelectedStationIndex] = useState<number>(0);
-
-  if (isInitialLoading || aqiList.length === 0) {
-    return (
-      <div className="shimmer h-[600px] border border-border bg-muted/80 rounded-xl" />
-    );
-  }
-
-  const currentStation = aqiList[selectedStationIndex] ?? aqiList[0];
-  const { aqi, status, pollutants, stationName, timestamp } = currentStation;
-
-  const stationOptions = aqiList.map((item, idx) => ({
-    value: idx.toString(),
-    label: item.stationName
-  }));
-
-  const standards = {
-    pm10: 100,
-    pm25: 60,
-    no2: 80,
-    so2: 80,
-    co: 2.0,
-    o3: 100
-  };
-
-  const radarData = [
-    { parameter: 'PM10 (Dust)', current: Math.round(pollutants.pm10), standard: standards.pm10 },
-    { parameter: 'PM2.5 (Fine)', current: Math.round(pollutants.pm25), standard: standards.pm25 },
-    { parameter: 'NO2 (Gas)', current: Math.round(pollutants.no2), standard: standards.no2 },
-    { parameter: 'SO2 (Coal)', current: Math.round(pollutants.so2), standard: standards.so2 },
-    { parameter: 'CO (Traffic)', current: Math.round(pollutants.co * 50), standard: standards.co * 50 },
-    { parameter: 'Ozone', current: Math.round(pollutants.o3), standard: standards.o3 }
-  ];
-
-  const hourlyData = [
-    { hour: '00:00', PM10: Math.round(pollutants.pm10 * 0.8), PM25: Math.round(pollutants.pm25 * 0.8) },
-    { hour: '04:00', PM10: Math.round(pollutants.pm10 * 0.7), PM25: Math.round(pollutants.pm25 * 0.75) },
-    { hour: '08:00', PM10: Math.round(pollutants.pm10 * 1.1), PM25: Math.round(pollutants.pm25 * 1.1) },
-    { hour: '12:00', PM10: Math.round(pollutants.pm10 * 1.25), PM25: Math.round(pollutants.pm25 * 1.2) },
-    { hour: '16:00', PM10: Math.round(pollutants.pm10 * 1.15), PM25: Math.round(pollutants.pm25 * 1.1) },
-    { hour: '20:00', PM10: Math.round(pollutants.pm10 * 1.3), PM25: Math.round(pollutants.pm25 * 1.25) }
-  ];
-
-  const dailyData = [
-    { day: 'Mon', PM10: Math.round(pollutants.pm10 * 0.9), PM25: Math.round(pollutants.pm25 * 0.95) },
-    { day: 'Tue', PM10: Math.round(pollutants.pm10 * 1.05), PM25: Math.round(pollutants.pm25 * 1.0) },
-    { day: 'Wed', PM10: Math.round(pollutants.pm10 * 1.15), PM25: Math.round(pollutants.pm25 * 1.1) },
-    { day: 'Thu', PM10: Math.round(pollutants.pm10 * 1.2), PM25: Math.round(pollutants.pm25 * 1.15) },
-    { day: 'Fri', PM10: Math.round(pollutants.pm10 * 1.1), PM25: Math.round(pollutants.pm25 * 1.05) },
-    { day: 'Sat', PM10: Math.round(pollutants.pm10 * 0.85), PM25: Math.round(pollutants.pm25 * 0.85) },
-    { day: 'Sun', PM10: Math.round(pollutants.pm10 * 0.8), PM25: Math.round(pollutants.pm25 * 0.8) }
-  ];
-
-  const monthlyData = [
-    { month: 'Jan', PM10: 195, PM25: 110 },
-    { month: 'Feb', PM10: 180, PM25: 98 },
-    { month: 'Mar', PM10: 165, PM25: 90 },
-    { month: 'Apr', PM10: 210, PM25: 118 },
-    { month: 'May', PM10: 245, PM25: 145 },
-    { month: 'Jun', PM10: 152, PM25: 64 }
-  ];
-
-  const getComplianceStatus = (val: number, standard: number) => {
-    if (val <= standard) {
-      return { text: 'Compliant', color: 'text-secondary bg-secondary/10 border-secondary/20', icon: CheckCircle };
-    }
-    const exceedance = Math.round(((val - standard) / standard) * 100);
-    return {
-      text: `${exceedance}% Exceedance`,
-      color: exceedance > 100 ? 'text-red-600 dark:text-red-400 bg-red-500/10 border-red-500/20' : 'text-yellow-700 dark:text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
-      icon: ShieldAlert
-    };
-  };
-
+  const { selectedCity } = useLocationContext();
   return (
     <div className="space-y-6">
-      <FetchingIndicator show={isFetching} />
-      <Card className="glass-panel">
-        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-sm font-bold text-foreground">{regionLabel}</h2>
-            <p className="text-xs text-muted-foreground">Air quality monitoring where CPCB/OpenAQ station data is available.</p>
-          </div>
-          <div className="flex-1 max-w-sm">
-            <Select
-              label="Select Air Quality Station"
-              options={stationOptions}
-              value={selectedStationIndex.toString()}
-              onChange={(e) => setSelectedStationIndex(Number(e.target.value))}
-            />
-          </div>
-          <div className="flex items-center justify-between sm:justify-end gap-3 text-right">
-            <div className="text-xs">
-              <span className="text-muted-foreground">Last Sensor Sync:</span>{' '}
-              <span className="font-mono text-foreground font-bold">{timestamp}</span>
-            </div>
-            <button
-              onClick={() => refetchAQI()}
-              className="p-2.5 rounded-lg bg-card border border-border hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer transition-all"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="glass-panel flex flex-col justify-between">
-          <CardHeader>
-            <CardTitle>Regional Index Gauge</CardTitle>
-            <CardDescription>Real-time AQI for {regionLabel} calculated via Indian national air quality index standards.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 flex items-center justify-center p-0">
-            <AQIGauge value={aqi} stationName={stationName} />
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2 glass-panel">
-          <CardHeader>
-            <CardTitle>Sensory Profile vs National Standard</CardTitle>
-            <CardDescription>Comparison of 6 major parameters against India&apos;s National Ambient Air Quality Standards (NAAQS).</CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <PollutantsRadarChart data={radarData} />
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {Object.entries(pollutants).map(([key, val]) => {
-          const std = standards[key as keyof typeof standards] || 80;
-          const label = key === 'pm10' ? 'PM10 (Coarse Dust)' : key === 'pm25' ? 'PM2.5 (Fine Dust)' : key.toUpperCase();
-          const unit = key === 'co' ? 'mg/m³' : 'µg/m³';
-          const compliance = getComplianceStatus(val, std);
-          const Icon = compliance.icon;
-
+      <CityDataGate>
+        {({ air, refetchAll, isFetching }) => {
+          const band = getAqiBand(air.aqi);
+          const chart = air.series.map((p) => ({ time: p.label, PM10: p.pm10, 'PM2.5': p.pm25 }));
           return (
-            <Card key={key} className="glass-panel">
-              <CardContent className="p-5 flex flex-col justify-between h-40">
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{label}</span>
-                    <h3 className="text-2xl font-extrabold font-mono text-foreground m-0">
-                      {val.toFixed(1)} <span className="text-xs font-semibold text-muted-foreground font-sans">{unit}</span>
-                    </h3>
+            <>
+              <PageHeader eyebrow="Air Quality" title={`What’s in the air in ${selectedCity.name}`} description="See each pollutant against India’s legal limit and the stricter WHO health guideline." actions={<RefreshButton onClick={refetchAll} busy={isFetching} />} />
+              <Card>
+                <CardContent className="p-6 grid md:grid-cols-[auto_1fr] gap-6 items-center">
+                  <div>
+                    <p className="text-5xl font-extrabold">{air.aqi}</p>
+                    <div className="mt-2"><AqiBadge aqi={air.aqi} /></div>
                   </div>
-                  <div className={`p-1.5 rounded-lg border flex items-center gap-1 text-[10px] font-bold leading-none ${compliance.color}`}>
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{compliance.text}</span>
+                  <div className="space-y-3">
+                    <p className="text-sm text-muted-foreground">{band.health} The main pollutant is <strong className="text-foreground">{getPollutant(air.dominant).label}</strong>. Updated {formatUpdated(air.updatedAt)} IST.</p>
+                    <AqiScale value={air.aqi} />
                   </div>
-                </div>
+                </CardContent>
+              </Card>
 
-                <div className="space-y-1.5 border-t border-border pt-3">
-                  <div className="flex justify-between text-[11px] text-muted-foreground">
-                    <span>NAAQS Standard Limit:</span>
-                    <span className="font-mono text-foreground font-semibold">{std} {unit}</span>
-                  </div>
-                  <div className="w-full bg-muted h-1 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        val > std ? 'bg-destructive' : 'bg-secondary'
-                      }`}
-                      style={{ width: `${Math.min(100, (val / std) * 100)}%` }}
-                    />
-                  </div>
+              <Card>
+                <CardHeader className="p-5"><CardTitle className="text-base">Pollutants vs limits</CardTitle><CardDescription>Averaged over the period each standard uses</CardDescription></CardHeader>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-sm">
+                    <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
+                      <th className="p-4 font-semibold">Pollutant</th><th className="p-4 font-semibold">Current average</th><th className="p-4 font-semibold">India limit</th><th className="p-4 font-semibold">WHO guideline</th><th className="p-4 font-semibold">Sub-index</th><th className="p-4 font-semibold">Common sources</th>
+                    </tr></thead>
+                    <tbody className="divide-y divide-border">
+                      {POLLUTANTS.map((p) => {
+                        const value = air.averages[p.key];
+                        const over = value != null && value > p.naaqs;
+                        const sub = air.subIndices[p.key];
+                        return (
+                          <tr key={p.key}>
+                            <td className="p-4"><span className="font-semibold">{p.label}</span><span className="block text-xs text-muted-foreground">{p.name}</span></td>
+                            <td className={`p-4 font-semibold ${over ? 'text-destructive' : ''}`}>{format(value, p.unit)} <span className="text-xs font-normal text-muted-foreground">{p.unit}</span>{over && <span className="block text-xs">Above India limit</span>}</td>
+                            <td className="p-4">{p.naaqs} <span className="text-xs text-muted-foreground">({p.naaqsPeriod})</span></td>
+                            <td className="p-4">{p.who} <span className="text-xs text-muted-foreground">({p.whoPeriod})</span></td>
+                            <td className="p-4">{sub != null ? <AqiBadge aqi={sub} showValue /> : '–'}</td>
+                            <td className="p-4 text-xs text-muted-foreground">{p.source}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-              </CardContent>
-            </Card>
+              </Card>
+
+              <Card>
+                <CardHeader className="p-5"><CardTitle className="text-base">Particulate trend and forecast</CardTitle><CardDescription>Hourly PM10 and PM2.5 in µg/m³</CardDescription></CardHeader>
+                <CardContent className="p-4"><TrendChart data={chart} xKey="time" dataKeys={['PM10', 'PM2.5']} colors={['#8A6D3B', '#1565C0']} units={[' µg/m³', ' µg/m³']} type="line" height={320} /></CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="p-5"><CardTitle className="text-base">What each AQI level means</CardTitle></CardHeader>
+                <ul className="divide-y divide-border">
+                  {AQI_BANDS.map((b) => (
+                    <li key={b.label} className={`grid sm:grid-cols-[150px_1fr_1fr] gap-2 p-4 text-sm ${b.label === band.label ? 'bg-accent' : ''}`}>
+                      <span><span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: b.color, color: b.text }}>{b.label}</span><span className="block mt-1 text-xs text-muted-foreground">AQI {b.min}–{b.max}</span></span>
+                      <span className="text-muted-foreground">{b.health}</span>
+                      <span>{b.everyone}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+              <SourceNote>Modelled at about 40 km resolution, so street-level pollution can be higher. For official readings, check CPCB stations. Health guidance is general and is not medical advice.</SourceNote>
+            </>
           );
-        })}
-      </div>
-
-      <Card className="glass-panel">
-        <CardHeader>
-          <CardTitle>Historical Particulate Trend Analysis</CardTitle>
-          <CardDescription>Visual comparisons tracking PM10 (Heavy road dust) vs PM2.5 (Fine emissions) over multiple timelines.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-8">
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Hourly Trends (Haulage Peaks)</span>
-              <TrendChart data={hourlyData} xKey="hour" dataKeys={['PM10', 'PM2.5']} colors={['#00E5FF', '#10B981']} units={[' ug/m3', ' ug/m3']} type="area" />
-            </div>
-            <div className="space-y-2">
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Daily Trends (Weekly Loading Cycles)</span>
-              <TrendChart data={dailyData} xKey="day" dataKeys={['PM10', 'PM2.5']} colors={['#00E5FF', '#10B981']} units={[' ug/m3', ' ug/m3']} type="bar" />
-            </div>
-          </div>
-          <div className="space-y-2 pt-4 border-t border-border">
-            <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Monthly Averages (Monsoon Impact)</span>
-            <TrendChart data={monthlyData} xKey="month" dataKeys={['PM10', 'PM2.5']} colors={['#00E5FF', '#10B981']} units={[' ug/m3', ' ug/m3']} type="line" />
-          </div>
-        </CardContent>
-      </Card>
+        }}
+      </CityDataGate>
     </div>
   );
 };
+
 export default AirQuality;

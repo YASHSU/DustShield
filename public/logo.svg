@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DustShield logo">
+<defs><clipPath id="s"><path d="M256 40C296 98 360 126 436 108C444 230 420 372 256 472C92 372 68 230 76 108C152 126 216 98 256 40Z"/></clipPath></defs>
+<rect width="512" height="512" rx="112" fill="#26251F"/>
+<g transform="translate(256 258) scale(.84) translate(-256 -256)">
+<path d="M256 40C296 98 360 126 436 108C444 230 420 372 256 472C92 372 68 230 76 108C152 126 216 98 256 40Z" fill="#E4DAC3"/>
+<g clip-path="url(#s)" fill="none" stroke="#26251F" stroke-width="34" stroke-linecap="round">
+<path d="M40 205H292C346 205 346 136 296 136C272 136 260 152 262 170"/>
+<path d="M40 275H372"/>
+<path d="M40 345H262C316 345 316 414 266 414C242 414 230 398 232 380"/>
+</g>
+<circle cx="372" cy="205" r="17" fill="#A8926A"/><circle cx="346" cy="345" r="14" fill="#A8926A"/>
+</g></svg>

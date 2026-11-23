@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DustShield emblem"><path d="M256 40C296 98 360 126 436 108C444 230 420 372 256 472C92 372 68 230 76 108C152 126 216 98 256 40Z" transform="translate(256 256) scale(1.02) translate(-256 -256)" fill="#E4DAC3" stroke="#26251F" stroke-width="20" stroke-linejoin="miter"/>
+<rect x="18" y="186" width="476" height="150" fill="#F6F5F0"/>
+<path d="M18 186H494M18 336H494" stroke="#26251F" stroke-width="10"/>
+<g fill="none" stroke="#26251F" stroke-width="15" stroke-linecap="butt" stroke-linejoin="miter">
+<g transform="translate(166.36 202) scale(.54)" ><path transform="translate(0 0)" d="M0 0V90H20C78 90 78 0 20 0Z"/><path transform="translate(92 0)" d="M0 0V56C0 102 60 102 60 56V0"/><path transform="translate(182 0)" d="M58 15C48-5 4-5 3 24C2 52 60 38 59 66C58 96 8 96 0 74"/><path transform="translate(272 0)" d="M0 0H60M30 0V90"/></g>
+<g transform="translate(366.16 271) scale(-.54 .54)"><path transform="translate(0 0)" d="M58 15C48-5 4-5 3 24C2 52 60 38 59 66C58 96 8 96 0 74"/><path transform="translate(86 0)" d="M0 0V90M58 0V90M0 45H58"/><path transform="translate(170 0)" d="M0 0V90"/><path transform="translate(196 0)" d="M50 0H0V90H50M0 45H42"/><path transform="translate(272 0)" d="M0 0V90H48"/><path transform="translate(346 0)" d="M0 0V90H20C78 90 78 0 20 0Z"/></g>
+</g></svg>

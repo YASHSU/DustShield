@@ -43,16 +43,18 @@ export const CityPicker: React.FC = () => {
     <div ref={containerRef} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors cursor-pointer text-sm border border-transparent hover:border-gray-200 dark:hover:border-white/10"
-        title="Select monitoring region"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-foreground bg-accent hover:bg-muted transition-colors cursor-pointer text-sm border border-border"
+        title="Change location"
+        aria-label={`Change location, currently ${displayLabel}`}
+        aria-expanded={open}
       >
-        <span className="text-base leading-none">🇮🇳</span>
-        <span className="font-medium max-w-[100px] truncate">{displayLabel}</span>
+        <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="font-medium max-w-[72px] sm:max-w-[120px] truncate">{displayLabel}</span>
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-72 max-h-[420px] bg-white dark:bg-[#111827] rounded-2xl shadow-xl border border-gray-100 dark:border-white/10 z-50 flex flex-col overflow-hidden nav-dropdown">
+        <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 mt-2 sm:w-72 max-h-[420px] bg-popover rounded-2xl shadow-xl border border-border z-50 flex flex-col overflow-hidden nav-dropdown">
           <div className="p-3 border-b border-gray-100 dark:border-border">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
