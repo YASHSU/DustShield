@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent } from '../components/ui/Card';
 import { AqiBadge, CityDataGate, PageHeader, RefreshButton, SourceNote } from '../components/common';
-import { useLocationContext } from '../context/LocationContext';
+import { useLocationContext } from '../context/locationStore';
 import { generateRecommendations } from '../utils/alerts';
 import { Recommendation } from '../types';
 

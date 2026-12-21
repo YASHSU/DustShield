@@ -121,7 +121,7 @@ const PlaceInput: React.FC<{
       </div>
       {message && <p className="mt-1 text-xs text-muted-foreground">{message}</p>}
       {open && results.length > 0 && (
-        <ul className="absolute z-[1000] mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-border bg-popover shadow-xl">
+        <ul className="absolute z-1000 mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-border bg-popover shadow-xl">
           {results.map((place) => (
             <li key={place.id}>
               <button

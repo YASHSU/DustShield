@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchAirQuality, fetchIndiaAirQuality, fetchWeather } from '../api/environmentalService';
-import { useLocationContext } from '../context/LocationContext';
+import { useLocationContext } from '../context/locationStore';
 import { INDIAN_CITIES } from '../constants/indiaLocations';
 import { CityLocation } from '../types';
 import { queryClient, STALE_TIME } from '../lib/queryClient';

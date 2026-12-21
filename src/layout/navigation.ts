@@ -1,5 +1,5 @@
 import {
-  BookOpen, Calculator, ClipboardList, CloudSun, FileText, LayoutDashboard, Map, ShieldCheck, Sliders, Truck, Wind,
+  BookOpen, Calculator, ClipboardList, CloudSun, FileText, GraduationCap, Home, LayoutDashboard, LayoutGrid, Map, ShieldCheck, Sliders, Truck, Wind,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -43,6 +43,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Resources',
     items: [
+      { name: 'Learn', path: '/learn', description: 'Health facts, NCAP, GRAP and dust rules', icon: GraduationCap },
       { name: 'Reports', path: '/reports', description: 'Download or print a summary', icon: FileText },
       { name: 'Data & Methods', path: '/methodology', description: 'Sources, standards and limits', icon: BookOpen },
     ],
@@ -50,3 +51,12 @@ export const NAV_GROUPS: NavGroup[] = [
 ];
 
 export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+
+/** Bottom tab bar in the mobile app. "More" opens a sheet with every page. */
+export const TAB_ITEMS: { name: string; path: string | null; icon: LucideIcon }[] = [
+  { name: 'Home', path: '/', icon: Home },
+  { name: 'Air', path: '/aqi', icon: Wind },
+  { name: 'Map', path: '/map', icon: Map },
+  { name: 'Haulage', path: '/traffic', icon: Truck },
+  { name: 'More', path: null, icon: LayoutGrid },
+];

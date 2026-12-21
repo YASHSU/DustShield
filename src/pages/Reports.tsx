@@ -2,10 +2,11 @@ import React from 'react';
 import { Download, Printer } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { useToast } from '../components/ui/Toast';
-import { AqiBadge, BrandLogo, CityData, CityDataGate, formatUpdated, PageHeader, SourceNote } from '../components/common';
+import { useToast } from '../components/ui/toastContext';
+import { AqiBadge, BrandLogo, CityData, CityDataGate, PageHeader, SourceNote } from '../components/common';
+import { formatUpdated } from '../utils/format';
 import { getAqiBand, getPollutant, POLLUTANTS } from '../constants/airQuality';
-import { useLocationContext } from '../context/LocationContext';
+import { useLocationContext } from '../context/locationStore';
 import { compassPoint } from '../utils/alerts';
 
 const csvCell = (value: string | number | null) => {
@@ -84,7 +85,7 @@ export const Reports: React.FC = () => {
                     <div><p className="text-xs text-muted-foreground">Above India limit</p><p className="mt-1 font-semibold">{exceeded.length ? exceeded.map((p) => p.label).join(', ') : 'None'}</p></div>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[560px] text-sm">
+                    <table className="w-full min-w-140 text-sm">
                       <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
                         {['Pollutant', 'Average', 'India limit', 'WHO guideline', 'Status'].map((h) => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}
                       </tr></thead>

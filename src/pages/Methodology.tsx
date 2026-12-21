@@ -32,7 +32,7 @@ export const Methodology: React.FC = () => (
         <p>The overall AQI is the highest sub-index. At least three pollutants are required, including PM2.5 or PM10. CPCB sets no ceiling for the top band, so values there are scaled to reach 500 at 1.25 times the threshold.</p>
       </CardContent>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-180 text-sm">
           <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
             <th className="p-3 font-semibold">Category</th>
             {POLLUTANTS.map((p) => <th key={p.key} className="p-3 font-semibold">{p.label} <span className="font-normal">({p.unit})</span></th>)}
@@ -55,6 +55,16 @@ export const Methodology: React.FC = () => (
       <CardHeader className="p-5"><CardTitle className="text-base">Dust risk score</CardTitle></CardHeader>
       <CardContent className="p-5 text-sm text-muted-foreground">
         A 0–100 screening score: up to 55 points for wind (maximum at 35 km/h) and up to 45 for dry air (maximum at 25% humidity). Rain lowers the score. Below 35 is Low, 35–59 is Moderate and 60 or more is High. It is a DustShield planning aid, not a regulatory measure.
+      </CardContent>
+    </Card>
+    <Card>
+      <CardHeader className="p-5"><CardTitle className="text-base">Atmosphere indicators</CardTitle></CardHeader>
+      <CardContent className="p-5 space-y-3 text-sm text-muted-foreground">
+        <p><strong className="text-foreground">Dispersion (ventilation index)</strong> is mixing height in metres multiplied by wind speed in m/s. Below about 6,000 m²/s the air is treated as stagnant, the threshold used in Delhi dispersion outlooks. DustShield labels 6,000–12,000 as Fair. It uses 10 m wind, which understates wind higher up, so the value is conservative.</p>
+        <p><strong className="text-foreground">Haze overhead</strong> is aerosol optical depth at 550 nm from CAMS: under 0.2 is clear, 0.2–0.5 hazy, 0.5–1 heavy haze and above 1 very heavy.</p>
+        <p><strong className="text-foreground">Desert dust</strong> is the CAMS mineral dust concentration near the surface. Over 25 µg/m³ is shown as elevated and over 100 as a likely dust episode.</p>
+        <p><strong className="text-foreground">Topsoil</strong> is modelled moisture in the top 1 cm of soil. Under 0.12 m³/m³ is shown as dry. These bands are indicative for bare, loose ground.</p>
+        <p><strong className="text-foreground">US AQI</strong> is the US EPA index from the same model, shown only so you can compare with international apps. It uses different breakpoints, so it will not match the Indian AQI.</p>
       </CardContent>
     </Card>
     <Card>

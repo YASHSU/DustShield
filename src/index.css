@@ -5,6 +5,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
@@ -16,6 +18,9 @@
 
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-highlight: hsl(var(--highlight));
+  --color-highlight-foreground: hsl(var(--highlight-foreground));
 
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
@@ -33,8 +38,11 @@
   --color-card-foreground: hsl(var(--card-foreground));
 
   --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-sm: calc(var(--radius) - 8px);
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
   --animate-shimmer: shimmer 2s infinite;
   --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -47,7 +55,7 @@
 }
 
 :root {
-  /* Palette drawn from the DustShield logo: paper, dust and charcoal */
+  /* Palette drawn from the DustShield logo: paper, dust and charcoal, with a dust-gold highlight */
   --background: 50 22% 95%;
   --foreground: 50 10% 13%;
 
@@ -57,54 +65,64 @@
   --popover: 48 30% 99%;
   --popover-foreground: 50 10% 13%;
 
-  --primary: 48 14% 24%;
+  --primary: 48 14% 20%;
   --primary-foreground: 48 30% 97%;
 
   --secondary: 142 55% 30%;
   --secondary-foreground: 0 0% 100%;
 
-  --muted: 46 16% 90%;
+  --highlight: 36 92% 50%;
+  --highlight-foreground: 36 60% 10%;
+
+  --muted: 46 18% 91%;
   --muted-foreground: 48 7% 34%;
 
-  --accent: 46 18% 91%;
+  --accent: 46 20% 90%;
   --accent-foreground: 50 10% 13%;
 
   --destructive: 0 72% 45%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 46 13% 84%;
+  --border: 46 13% 85%;
   --input: 46 13% 84%;
   --ring: 48 14% 24%;
 
-  --radius: 0.75rem;
+  --radius: 1.25rem;
+
+  --tabbar-h: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .dark {
-  --background: 50 8% 9%;
+  --background: 50 8% 8%;
   --foreground: 48 22% 93%;
 
-  --card: 50 7% 13%;
+  --card: 50 7% 12%;
   --card-foreground: 48 22% 93%;
 
   --popover: 50 7% 13%;
   --popover-foreground: 48 22% 93%;
 
-  --primary: 44 26% 76%;
-  --primary-foreground: 50 10% 12%;
+  --primary: 44 30% 80%;
+  --primary-foreground: 50 10% 10%;
 
   --secondary: 142 50% 55%;
   --secondary-foreground: 50 10% 10%;
 
-  --muted: 50 6% 19%;
+  --highlight: 38 95% 58%;
+  --highlight-foreground: 36 60% 8%;
+
+  --muted: 50 6% 17%;
   --muted-foreground: 46 10% 72%;
 
-  --accent: 50 6% 19%;
+  --accent: 50 6% 18%;
   --accent-foreground: 48 22% 93%;
 
   --destructive: 0 75% 62%;
   --destructive-foreground: 50 10% 10%;
 
-  --border: 50 6% 23%;
+  --border: 50 6% 21%;
   --input: 50 6% 23%;
   --ring: 44 26% 76%;
 }
@@ -113,12 +131,23 @@
   border-color: var(--color-border);
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+
+h1, h2, h3, .font-display {
+  letter-spacing: -0.025em;
 }
 
 /* Custom Scrollbar */
@@ -140,21 +169,38 @@ body {
   background: rgba(255, 255, 255, 0.1);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.2);
-}
-
-/* Card panel — clean white with subtle shadow */
+/* Card panel: soft, rounded and slightly lifted */
 .glass-panel {
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 2px rgba(38, 37, 31, 0.04), 0 8px 24px -12px rgba(38, 37, 31, 0.12);
 }
 
 .dark .glass-panel {
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  box-shadow: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+}
+
+.glass-panel-hover {
+  transition: transform 0.35s var(--ease-spring), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.glass-panel-hover:hover {
+  box-shadow: 0 2px 4px rgba(38, 37, 31, 0.05), 0 18px 36px -16px rgba(38, 37, 31, 0.22);
+  transform: translateY(-3px);
+}
+
+.dark .glass-panel-hover:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.6);
+}
+
+/* Tactile press feedback for anything tappable */
+.press {
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.press:active {
+  transform: scale(0.96);
 }
 
 .brand-logo {
@@ -171,41 +217,131 @@ body {
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+/* Horizontal, snap-scrolling rows (city cards, chips) */
+.snap-row {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.snap-row::-webkit-scrollbar {
+  display: none;
+}
+
+.snap-row > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+.fade-edges {
+  mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 32px), transparent 100%);
+}
+
+/* Endless ticker */
+.marquee {
+  display: flex;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  padding-right: 0.75rem;
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
   }
 }
 
-.glass-panel-hover {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+/* Soft drifting dust particles behind the hero */
+.dust-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.glass-panel-hover:hover {
-  border-color: hsl(var(--border));
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  transform: translateY(-1px);
+.dust-bg span {
+  position: absolute;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.18;
+  animation: drift var(--d, 14s) ease-in-out infinite alternate;
 }
 
-.dark .glass-panel-hover:hover {
-  border-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 0 20px rgba(255, 255, 255, 0.04);
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(var(--x, 30px), var(--y, -40px), 0) scale(1.4);
+  }
+}
+
+/* Mobile app shell */
+.app-header {
+  padding-top: var(--safe-top);
+}
+
+.tabbar {
+  padding-bottom: var(--safe-bottom);
+  height: calc(var(--tabbar-h) + var(--safe-bottom));
+}
+
+.with-tabbar {
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 1rem);
+}
+
+@media (min-width: 1024px) {
+  .with-tabbar {
+    padding-bottom: 0;
+  }
+}
+
+/* Installed app: no rubber-band and no text selection on chrome */
+@media (display-mode: standalone) {
+  .app-chrome {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Nav dropdown */
 .nav-dropdown {
-  animation: dropdownIn 0.18s ease-out forwards;
+  animation: dropdownIn 0.28s var(--ease-spring) forwards;
+  transform-origin: top;
 }
 
 @keyframes dropdownIn {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-6px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -213,6 +349,7 @@ body {
 .leaflet-container {
   background-color: #f3f4f6 !important;
   border-radius: var(--radius);
+  font-family: var(--font-sans);
 }
 
 .dark .leaflet-container {
@@ -230,7 +367,7 @@ body {
   justify-content: center;
   border-radius: 9999px;
   border: 2px solid #fff;
-  font: 700 11px/1 Inter, sans-serif;
+  font: 800 11px/1 'Plus Jakarta Sans', sans-serif;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
@@ -253,7 +390,7 @@ body {
   background: hsl(var(--card)) !important;
   border: 1px solid hsl(var(--border));
   color: hsl(var(--foreground)) !important;
-  border-radius: var(--radius) !important;
+  border-radius: 1rem !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
 }
 
@@ -269,10 +406,7 @@ body {
 
 .shimmer::after {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   transform: translateX(-100%);
   background-image: linear-gradient(
     90deg,
@@ -282,7 +416,7 @@ body {
     rgba(255, 255, 255, 0) 100%
   );
   content: '';
-  animation: shimmer 2s infinite;
+  animation: shimmer 1.6s infinite;
 }
 
 .dark .shimmer::after {
@@ -296,16 +430,22 @@ body {
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
+  animation: fadeIn 0.4s var(--ease-out-expo) forwards;
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media print {
+  .tabbar, .app-header {
+    display: none !important;
   }
 }

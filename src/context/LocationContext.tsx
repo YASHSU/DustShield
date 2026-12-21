@@ -1,9 +1,9 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { CityLocation, IndustrialZone, RouteDetails } from '../types';
+import React, { useState, useEffect, useCallback } from 'react';
+import { CityLocation } from '../types';
+import { LocationContext, LocationContextValue } from './locationStore';
 import {
   DEFAULT_CITY,
   getCityById,
-  INDIA_OVERVIEW,
   INDIA_OVERVIEW_ID,
   getRegionalIndustrialZones,
   getRegionalTruckRoutes,
@@ -11,15 +11,6 @@ import {
 
 const STORAGE_KEY = 'dustshield-selected-city';
 
-interface LocationContextValue {
-  selectedCity: CityLocation;
-  isIndiaOverview: boolean;
-  industrialZones: IndustrialZone[];
-  truckRoutes: RouteDetails[];
-  selectCity: (cityId: string) => void;
-}
-
-const LocationContext = createContext<LocationContextValue | null>(null);
 
 export const LocationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [selectedCity, setSelectedCity] = useState<CityLocation>(() => {
@@ -59,10 +50,4 @@ export const LocationProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;
 };
 
-export function useLocationContext(): LocationContextValue {
-  const ctx = useContext(LocationContext);
-  if (!ctx) throw new Error('useLocationContext must be used within LocationProvider');
-  return ctx;
-}
 
-export { INDIA_OVERVIEW, INDIA_OVERVIEW_ID };

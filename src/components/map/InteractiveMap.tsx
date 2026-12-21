@@ -108,7 +108,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {navTo && <Marker position={navTo} icon={pointIcon('B', '#C62828')} />}
       </MapContainer>
 
-      <div className="absolute bottom-6 left-3 z-[400] glass-panel rounded-lg p-2.5 text-[11px] space-y-1">
+      <div className="absolute bottom-6 left-3 z-400 glass-panel rounded-lg p-2.5 text-[11px] space-y-1">
         <p className="font-semibold text-foreground">AQI</p>
         {AQI_BANDS.map((b) => (
           <div key={b.label} className="flex items-center gap-1.5 text-muted-foreground">
@@ -119,7 +119,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       </div>
 
       {windSpeed != null && windDirection != null && (
-        <div className="absolute top-3 right-3 z-[400] glass-panel rounded-lg px-3 py-2 flex items-center gap-2 text-xs">
+        <div className="absolute top-3 right-3 z-400 glass-panel rounded-lg px-3 py-2 flex items-center gap-2 text-xs">
           {/* Meteorological direction is where wind comes FROM; the arrow shows where dust travels. */}
           <span className="inline-block text-base leading-none" style={{ transform: `rotate(${(windDirection + 180) % 360}deg)` }} aria-hidden="true">↑</span>
           <span className="text-foreground font-semibold">{Math.round(windSpeed)} km/h from {compassPoint(windDirection)}</span>

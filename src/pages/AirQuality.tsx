@@ -1,9 +1,10 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
 import { TrendChart } from '../components/charts/DashboardCharts';
-import { AqiBadge, AqiScale, CityDataGate, formatUpdated, PageHeader, RefreshButton, SourceNote } from '../components/common';
+import { AqiBadge, AqiScale, CityDataGate, PageHeader, RefreshButton, SourceNote } from '../components/common';
+import { formatUpdated } from '../utils/format';
 import { AQI_BANDS, getAqiBand, getPollutant, POLLUTANTS } from '../constants/airQuality';
-import { useLocationContext } from '../context/LocationContext';
+import { useLocationContext } from '../context/locationStore';
 
 const format = (value: number | null, unit: string) => (value == null ? '–' : unit === 'mg/m³' ? value.toFixed(2) : Math.round(value).toString());
 
@@ -34,7 +35,7 @@ export const AirQuality: React.FC = () => {
               <Card>
                 <CardHeader className="p-5"><CardTitle className="text-base">Pollutants vs limits</CardTitle><CardDescription>Averaged over the period each standard uses</CardDescription></CardHeader>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px] text-sm">
+                  <table className="w-full min-w-180 text-sm">
                     <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
                       <th className="p-4 font-semibold">Pollutant</th><th className="p-4 font-semibold">Current average</th><th className="p-4 font-semibold">India limit</th><th className="p-4 font-semibold">WHO guideline</th><th className="p-4 font-semibold">Sub-index</th><th className="p-4 font-semibold">Common sources</th>
                     </tr></thead>

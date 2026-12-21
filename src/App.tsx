@@ -17,6 +17,7 @@ const CostCalculator = lazy(() => import('./pages/CostCalculator'));
 const Recommendations = lazy(() => import('./pages/Recommendations'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Methodology = lazy(() => import('./pages/Methodology'));
+const Learn = lazy(() => import('./pages/Learn'));
 
 function App() {
   return (
@@ -37,6 +38,7 @@ function App() {
                 <Route path="/recommendations" element={<Recommendations />} />
                 <Route path="/reports" element={<Reports />} />
                 <Route path="/methodology" element={<Methodology />} />
+                <Route path="/learn" element={<Learn />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>

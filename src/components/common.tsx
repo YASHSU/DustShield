@@ -5,38 +5,45 @@ import { Button } from './ui/Button';
 import { FetchingIndicator } from './ui/FetchingIndicator';
 import { AQI_BANDS, getAqiBand } from '../constants/airQuality';
 import { LOGO } from '../constants/branding';
-import { useLocationContext } from '../context/LocationContext';
+import { useLocationContext } from '../context/locationStore';
 import { useEnvironmentalData } from '../hooks/useEnvironmentalData';
 import { AirQualityReading, ForecastDay, HourlyWeather, WeatherData } from '../types';
+import { motion } from 'framer-motion';
+import { CountUp, Reveal } from './motion';
+import { fadeUp, staggerParent } from './motionPresets';
 
 export const BrandLogo: React.FC<{ size: number; decorative?: boolean }> = ({ size, decorative }) => (
   <img src={LOGO.src} alt={decorative ? '' : LOGO.alt} width={size} height={size} className="brand-logo shrink-0" style={{ width: size, height: size }} />
 );
 
 export const PageHeader: React.FC<{ eyebrow: string; title: string; description: string; actions?: React.ReactNode }> = ({ eyebrow, title, description, actions }) => (
-  <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+  <motion.div className="flex flex-col md:flex-row md:items-end justify-between gap-4" variants={staggerParent(0.07)} initial="hidden" animate="show">
     <div className="max-w-3xl">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{eyebrow}</p>
-      <h1 className="mt-1 text-2xl lg:text-3xl font-bold tracking-tight text-foreground">{title}</h1>
-      <p className="mt-2 text-sm lg:text-base text-muted-foreground leading-relaxed">{description}</p>
+      <motion.p variants={fadeUp} className="inline-flex items-center gap-1.5 rounded-full bg-highlight/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground">
+        <span className="h-1.5 w-1.5 rounded-full bg-highlight" aria-hidden="true" />{eyebrow}
+      </motion.p>
+      <motion.h1 variants={fadeUp} className="mt-3 text-[1.75rem] leading-[1.1] lg:text-[2.6rem] font-extrabold text-foreground">{title}</motion.h1>
+      <motion.p variants={fadeUp} className="mt-3 text-sm lg:text-base text-muted-foreground leading-relaxed">{description}</motion.p>
     </div>
-    {actions && <div className="flex flex-wrap gap-2 shrink-0 print:hidden">{actions}</div>}
-  </div>
+    {actions && <motion.div variants={fadeUp} className="flex flex-wrap gap-2 shrink-0 print:hidden">{actions}</motion.div>}
+  </motion.div>
 );
 
 export const StatCard: React.FC<{ label: string; value: React.ReactNode; unit?: string; hint?: React.ReactNode; icon?: React.ElementType }> = ({ label, value, unit, hint, icon: Icon }) => (
-  <Card>
-    <CardContent className="p-5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-muted-foreground">{label}</span>
-        {Icon && <Icon className="h-4.5 w-4.5 text-muted-foreground" aria-hidden="true" />}
-      </div>
-      <p className="mt-2 text-2xl font-bold text-foreground">
-        {value} {unit && <span className="text-sm font-medium text-muted-foreground">{unit}</span>}
-      </p>
-      {hint && <div className="mt-1 text-xs text-muted-foreground leading-relaxed">{hint}</div>}
-    </CardContent>
-  </Card>
+  <Reveal className="h-full">
+    <Card className="glass-panel-hover h-full">
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs sm:text-sm font-semibold text-muted-foreground">{label}</span>
+          {Icon && <span className="grid h-8 w-8 place-items-center rounded-xl bg-muted"><Icon className="h-4 w-4 text-foreground" aria-hidden="true" /></span>}
+        </div>
+        <p className="mt-2 text-xl sm:text-2xl font-extrabold text-foreground">
+          {typeof value === 'number' ? <CountUp value={value} /> : value} {unit && <span className="text-sm font-semibold text-muted-foreground">{unit}</span>}
+        </p>
+        {hint && <div className="mt-1 text-xs text-muted-foreground leading-relaxed">{hint}</div>}
+      </CardContent>
+    </Card>
+  </Reveal>
 );
 
 export const AqiBadge: React.FC<{ aqi: number; showValue?: boolean }> = ({ aqi, showValue }) => {
@@ -77,9 +84,10 @@ export const RefreshButton: React.FC<{ onClick: () => void; busy?: boolean }> = 
 
 export const LoadingBlock: React.FC = () => (
   <div className="space-y-4" role="status" aria-label="Loading data">
-    <div className="shimmer h-40 rounded-2xl bg-muted" />
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      {[0, 1, 2, 3].map((i) => <div key={i} className="shimmer h-28 rounded-2xl bg-muted" />)}
+    <div className="shimmer h-8 w-48 rounded-full bg-muted" />
+    <div className="shimmer h-56 rounded-[1.75rem] bg-muted" />
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {[0, 1, 2, 3].map((i) => <div key={i} className="shimmer h-28 rounded-[1.25rem] bg-muted" />)}
     </div>
   </div>
 );
@@ -107,7 +115,19 @@ export const CityPrompt: React.FC = () => {
         <h2 className="text-lg font-semibold">Choose a city to continue</h2>
         <p className="text-sm text-muted-foreground">This page shows local conditions. Pick a city here or from the location menu at the top.</p>
         <div className="flex flex-wrap justify-center gap-2">
-          {POPULAR.map((id) => <Button key={id} variant="outline" size="sm" onClick={() => selectCity(id)}>{POPULAR_NAMES[id]}</Button>)}
+          {POPULAR.map((id, i) => (
+            <motion.button
+              key={id}
+              onClick={() => selectCity(id)}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 26, delay: i * 0.04 }}
+              whileTap={{ scale: 0.92 }}
+              className="h-9 px-4 rounded-full border border-border bg-card text-sm font-semibold hover:bg-accent cursor-pointer"
+            >
+              {POPULAR_NAMES[id]}
+            </motion.button>
+          ))}
         </div>
       </CardContent>
     </Card>
@@ -138,7 +158,4 @@ export const CityDataGate: React.FC<{ children: (data: CityData) => React.ReactN
   );
 };
 
-export const formatUpdated = (time: string) =>
-  new Date(time).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-export const formatINR = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;

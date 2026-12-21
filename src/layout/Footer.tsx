@@ -22,13 +22,13 @@ const MediumIcon: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 export const Footer: React.FC = () => (
-  <footer className="border-t border-border bg-card px-4 lg:px-10 py-10 shrink-0 print:hidden">
-    <div className="max-w-[1440px] mx-auto space-y-8">
+  <footer className="mt-8 rounded-t-4xl border-t border-border bg-card px-4 lg:px-10 py-10 shrink-0 print:hidden">
+    <div className="max-w-360 mx-auto space-y-8">
       <div className="grid gap-8 md:grid-cols-[1.4fr_2.6fr]">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
             <BrandLogo size={LOGO_FOOTER_SIZE} decorative />
-            <span className="text-lg font-bold text-foreground">DustShield</span>
+            <span className="text-xl font-extrabold text-foreground">DustShield</span>
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed max-w-sm">
             Air quality, weather and dust planning for Indian cities. Values are modelled estimates, not official CPCB readings.
@@ -41,7 +41,7 @@ export const Footer: React.FC = () => (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="text-sm font-semibold text-foreground">{group.label}</p>
+              <p className="text-sm font-extrabold text-foreground">{group.label}</p>
               <ul className="mt-2 space-y-1.5">
                 {group.items.map((item) => (
                   <li key={item.path}><Link to={item.path} className="text-sm text-muted-foreground hover:text-foreground hover:underline">{item.name}</Link></li>

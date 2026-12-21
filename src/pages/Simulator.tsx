@@ -4,7 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../co
 import { Select } from '../components/ui/Select';
 import { Slider } from '../components/ui/Slider';
 import { Button } from '../components/ui/Button';
-import { formatINR, PageHeader, SourceNote, StatCard } from '../components/common';
+import { PageHeader, SourceNote, StatCard } from '../components/common';
+import { formatINR } from '../utils/format';
 import { calculateDustLeakage } from '../utils/calculations';
 import { SimulatorInputs } from '../types';
 import { CONTROL_FACTORS, DEFAULT_SIMULATOR_INPUTS, TRIP_DISTANCE_KM } from '../constants';

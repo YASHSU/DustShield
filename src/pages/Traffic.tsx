@@ -4,7 +4,7 @@ import { Clock, Droplets, Route as RouteIcon, Truck, Wind } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
 import { TrendChart } from '../components/charts/DashboardCharts';
 import { CityDataGate, PageHeader, RefreshButton, SourceNote, StatCard } from '../components/common';
-import { useLocationContext } from '../context/LocationContext';
+import { useLocationContext } from '../context/locationStore';
 import { bestHaulWindow, dustRisk } from '../utils/alerts';
 
 const levelStyle = { Low: 'bg-[#00B050] text-[#07130B]', Moderate: 'bg-[#F2D600] text-[#1C1900]', High: 'bg-[#E5262B] text-white' };

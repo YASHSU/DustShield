@@ -1,22 +1,8 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { X, AlertTriangle, CheckCircle, Info, Flame } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Toast, ToastContext } from './toastContext';
 
-export interface Toast {
-  id: string;
-  title: string;
-  description?: string;
-  type?: 'default' | 'success' | 'warning' | 'error' | 'critical';
-  duration?: number;
-}
-
-interface ToastContextType {
-  toast: (options: Omit<Toast, 'id'>) => void;
-  toasts: Toast[];
-  dismiss: (id: string) => void;
-}
-
-const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -86,10 +72,3 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 };
 
-export const useToast = () => {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error('useToast must be used within a ToastProvider');
-  }
-  return context;
-};

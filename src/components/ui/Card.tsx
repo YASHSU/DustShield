@@ -6,7 +6,7 @@ export const Card = React.forwardRef<HTMLDivElement, DivProps>(
   ({ className = '', ...props }, ref) => (
     <div
       ref={ref}
-      className={`glass-panel rounded-2xl text-card-foreground ${className}`}
+      className={`glass-panel rounded-3xl text-card-foreground ${className}`}
       {...props}
     />
   )
@@ -28,7 +28,7 @@ export const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttribut
   ({ className = '', ...props }, ref) => (
     <h3
       ref={ref}
-      className={`text-lg font-semibold leading-none tracking-tight text-foreground ${className}`}
+      className={`text-lg font-bold leading-tight tracking-tight text-foreground ${className}`}
       {...props}
     />
   )

@@ -8,8 +8,8 @@ interface FetchingIndicatorProps {
 export const FetchingIndicator: React.FC<FetchingIndicatorProps> = ({ show }) => {
   if (!show) return null;
   return (
-    <div className="fixed top-16 left-0 right-0 z-[60] h-0.5 bg-primary/20 overflow-hidden">
-      <div className="h-full w-1/3 bg-primary animate-[shimmer_1s_ease-in-out_infinite]" />
+    <div className="fixed top-0 left-0 right-0 z-1300 h-1 bg-highlight/20 overflow-hidden" role="progressbar" aria-label="Refreshing data">
+      <div className="h-full w-1/3 rounded-full bg-highlight animate-[shimmer_1s_ease-in-out_infinite]" />
     </div>
   );
 };

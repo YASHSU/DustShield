@@ -7,6 +7,8 @@ export interface AirSeriesPoint {
   aqi: number | null;
   pm10: number | null;
   pm25: number | null;
+  /** Mineral (desert) dust, µg/m³. */
+  dust: number | null;
   isForecast: boolean;
 }
 
@@ -26,6 +28,17 @@ export interface AirQualityReading {
   updatedAt: string;
   series: AirSeriesPoint[];
   daily: AirDailyOutlook[];
+  atmosphere: AtmosphereReading;
+}
+
+/** Extra CAMS fields for the same hour as the AQI. */
+export interface AtmosphereReading {
+  /** Mineral (desert) dust near the surface, µg/m³. */
+  dust: number | null;
+  /** Aerosol optical depth at 550 nm: how hazy the whole air column is. */
+  aod: number | null;
+  /** US EPA AQI, for comparison with international apps. */
+  usAqi: number | null;
 }
 
 export interface CityAqi {
@@ -59,6 +72,11 @@ export interface WeatherData {
   uvIndex: number;
   condition: string;
   timestamp: string;
+  isDay: boolean;
+  /** Atmospheric boundary layer (mixing) height in metres, for the current hour. */
+  mixingHeight: number | null;
+  /** Top 1 cm soil moisture in m³/m³, for the current hour. */
+  soilMoisture: number | null;
 }
 
 export interface ForecastDay {
@@ -73,6 +91,8 @@ export interface ForecastDay {
   rainTotal: number;
   uvIndex: number;
   condition: string;
+  sunrise: string;
+  sunset: string;
 }
 
 export interface HourlyWeather {
@@ -82,6 +102,8 @@ export interface HourlyWeather {
   humidity: number;
   rainProbability: number;
   precipitation: number;
+  mixingHeight: number | null;
+  soilMoisture: number | null;
 }
 
 export interface RouteDetails {

@@ -1,9 +1,12 @@
 import React from 'react';
-import { CloudRain, Droplets, Eye, Gauge, Sun, Thermometer, Wind } from 'lucide-react';
+import { CloudRain, Droplets, Eye, Gauge, Layers, Sun, Sunrise, Thermometer, Wind } from 'lucide-react';
+import { AtmospherePanel } from '../components/AtmospherePanel';
+import { formatClock } from '../utils/atmosphere';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
 import { TrendChart } from '../components/charts/DashboardCharts';
-import { CityDataGate, formatUpdated, PageHeader, RefreshButton, SourceNote, StatCard } from '../components/common';
-import { useLocationContext } from '../context/LocationContext';
+import { CityDataGate, PageHeader, RefreshButton, SourceNote, StatCard } from '../components/common';
+import { formatUpdated } from '../utils/format';
+import { useLocationContext } from '../context/locationStore';
 import { compassPoint, dustRisk } from '../utils/alerts';
 
 const uvLabel = (uv: number) => (uv < 3 ? 'Low' : uv < 6 ? 'Moderate' : uv < 8 ? 'High' : uv < 11 ? 'Very high' : 'Extreme');
@@ -13,8 +16,9 @@ export const Weather: React.FC = () => {
   return (
     <div className="space-y-6">
       <CityDataGate>
-        {({ weather, forecast, hourly, refetchAll, isFetching }) => {
+        {({ air, weather, forecast, hourly, refetchAll, isFetching }) => {
           const chart = hourly.slice(0, 48).filter((_, i) => i % 2 === 0).map((h) => ({ time: h.label, 'Wind (km/h)': Math.round(h.windSpeed), 'Humidity (%)': h.humidity }));
+          const mixing = hourly.slice(0, 48).filter((h) => h.mixingHeight != null).map((h) => ({ time: h.label, 'Mixing height (m)': Math.round(h.mixingHeight as number) }));
           const downwind = compassPoint((weather.windDirection + 180) % 360);
           return (
             <>
@@ -28,11 +32,20 @@ export const Weather: React.FC = () => {
                 <StatCard label="Rain chance today" icon={CloudRain} value={`${weather.rainProbability}%`} hint={`${weather.precipitation} mm now`} />
                 <StatCard label="UV index" icon={Sun} value={weather.uvIndex.toFixed(1)} hint={uvLabel(weather.uvIndex)} />
                 <StatCard label="Pressure" icon={Gauge} value={Math.round(weather.pressure)} unit="hPa" />
+                {forecast[0] && <StatCard label="Sunrise / sunset" icon={Sunrise} value={`${formatClock(forecast[0].sunrise)} · ${formatClock(forecast[0].sunset)}`} hint="Pollution often peaks after sunset as the air settles" />}
+                {weather.mixingHeight != null && <StatCard label="Mixing height" icon={Layers} value={Math.round(weather.mixingHeight)} unit="m" hint="Height through which pollution can spread" />}
               </div>
+              <AtmospherePanel air={air} weather={weather} />
+              {mixing.length > 0 && (
+                <Card>
+                  <CardHeader className="p-5"><CardTitle className="text-base">How high pollution can mix, next 48 hours</CardTitle><CardDescription>A low ceiling at night and in winter traps smoke and dust near the ground</CardDescription></CardHeader>
+                  <CardContent className="p-4"><TrendChart data={mixing} xKey="time" dataKeys={['Mixing height (m)']} colors={['#C98A1B']} units={[' m']} type="area" /></CardContent>
+                </Card>
+              )}
               <Card>
                 <CardHeader className="p-5"><CardTitle className="text-base">7-day outlook</CardTitle><CardDescription>Dust risk combines each day’s peak wind, humidity and rain</CardDescription></CardHeader>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px] text-sm">
+                  <table className="w-full min-w-180 text-sm">
                     <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
                       {['Day', 'Conditions', 'High / Low', 'Peak wind', 'Humidity', 'Rain', 'Dust risk'].map((h) => <th key={h} className="p-4 font-semibold">{h}</th>)}
                     </tr></thead>

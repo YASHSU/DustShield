@@ -37,7 +37,14 @@ interface AirHourly {
   nitrogen_dioxide: (number | null)[];
   sulphur_dioxide: (number | null)[];
   ozone: (number | null)[];
+  /** Only requested for single-city reads. */
+  dust?: (number | null)[];
+  aerosol_optical_depth?: (number | null)[];
+  us_aqi?: (number | null)[];
 }
+
+/** Extra CAMS fields that help explain dust and haze. Not part of the CPCB AQI. */
+const ATMOSPHERE_FIELDS = 'dust,aerosol_optical_depth,us_aqi';
 
 function seriesFor(hourly: AirHourly, key: PollutantKey): (number | null)[] {
   switch (key) {
@@ -118,6 +125,7 @@ function parseAir(hourly: AirHourly): AirQualityReading {
         aqi: point?.aqi ?? null,
         pm10: hourly.pm10[i] == null ? null : Math.round(hourly.pm10[i] as number),
         pm25: hourly.pm2_5[i] == null ? null : Math.round(hourly.pm2_5[i] as number),
+        dust: hourly.dust?.[i] == null ? null : Math.round(hourly.dust[i] as number),
         isForecast: i > index,
       });
     }
@@ -138,12 +146,17 @@ function parseAir(hourly: AirHourly): AirQualityReading {
     updatedAt: hourly.time[index],
     series,
     daily,
+    atmosphere: {
+      dust: hourly.dust?.[index] ?? null,
+      aod: hourly.aerosol_optical_depth?.[index] ?? null,
+      usAqi: hourly.us_aqi?.[index] ?? null,
+    },
   };
 }
 
 export async function fetchAirQuality(latitude: number, longitude: number): Promise<AirQualityReading> {
   const { data } = await http.get(AIR_URL, {
-    params: { latitude, longitude, hourly: AIR_FIELDS, past_days: 2, forecast_days: 5, timezone: TIMEZONE },
+    params: { latitude, longitude, hourly: `${AIR_FIELDS},${ATMOSPHERE_FIELDS}`, past_days: 2, forecast_days: 5, timezone: TIMEZONE },
   });
   return parseAir(data.hourly);
 }
@@ -205,9 +218,9 @@ export async function fetchWeather(latitude: number, longitude: number): Promise
     params: {
       latitude,
       longitude,
-      current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility',
-      hourly: 'relative_humidity_2m,wind_speed_10m,precipitation_probability,precipitation',
-      daily: 'weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean',
+      current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,is_day',
+      hourly: 'relative_humidity_2m,wind_speed_10m,precipitation_probability,precipitation,boundary_layer_height,soil_moisture_0_to_1cm',
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset',
       forecast_days: 7,
       timezone: TIMEZONE,
     },
@@ -215,6 +228,9 @@ export async function fetchWeather(latitude: number, longitude: number): Promise
 
   const c = data.current;
   const d = data.daily;
+  const h = data.hourly;
+  const nowKey = istHourKey();
+  const nowIndex = Math.max(0, h.time.filter((t: string) => t <= nowKey).length - 1);
   const current: WeatherData = {
     temperature: c.temperature_2m,
     feelsLike: c.apparent_temperature,
@@ -229,6 +245,9 @@ export async function fetchWeather(latitude: number, longitude: number): Promise
     uvIndex: d.uv_index_max[0] ?? 0,
     condition: WEATHER_CODES[c.weather_code] ?? 'Unknown',
     timestamp: c.time,
+    isDay: c.is_day === 1,
+    mixingHeight: h.boundary_layer_height?.[nowIndex] ?? null,
+    soilMoisture: h.soil_moisture_0_to_1cm?.[nowIndex] ?? null,
   };
 
   const forecast: ForecastDay[] = d.time.map((date: string, i: number) => ({
@@ -243,19 +262,22 @@ export async function fetchWeather(latitude: number, longitude: number): Promise
     rainTotal: d.precipitation_sum[i] ?? 0,
     uvIndex: d.uv_index_max[i] ?? 0,
     condition: WEATHER_CODES[d.weather_code[i]] ?? 'Unknown',
+    sunrise: d.sunrise?.[i] ?? '',
+    sunset: d.sunset?.[i] ?? '',
   }));
 
-  const nowKey = istHourKey();
-  const hourly: HourlyWeather[] = data.hourly.time
+  const hourly: HourlyWeather[] = h.time
     .map((time: string, i: number) => ({
       time,
       label: formatHour(time),
-      windSpeed: data.hourly.wind_speed_10m[i],
-      humidity: data.hourly.relative_humidity_2m[i],
-      rainProbability: data.hourly.precipitation_probability[i] ?? 0,
-      precipitation: data.hourly.precipitation[i] ?? 0,
+      windSpeed: h.wind_speed_10m[i],
+      humidity: h.relative_humidity_2m[i],
+      rainProbability: h.precipitation_probability[i] ?? 0,
+      precipitation: h.precipitation[i] ?? 0,
+      mixingHeight: h.boundary_layer_height?.[i] ?? null,
+      soilMoisture: h.soil_moisture_0_to_1cm?.[i] ?? null,
     }))
-    .filter((h: HourlyWeather) => h.time >= nowKey)
+    .filter((row: HourlyWeather) => row.time >= nowKey)
     .slice(0, 48);
 
   return { current, forecast, hourly };

@@ -14,6 +14,10 @@ const CONTROLS = [
   { name: 'Road paving or stabilising', where: 'High-traffic permanent routes', cost: 'High', effort: 'Major', note: 'A long-term fix for routes where watering is constantly needed.' },
   { name: 'Stockpile covers and wind fences', where: 'Storage yards and loading areas', cost: 'Medium', effort: 'Moderate', note: 'Reduces wind pickup, especially during dry and windy periods.' },
   { name: 'Enclosed bulk carriers', where: 'Regular cement and fly ash movement', cost: 'High', effort: 'Major', note: 'The strongest option for very fine powders on fixed routes.' },
+  { name: 'Anti-smog guns (mist cannons)', where: 'Large construction sites, loading bays, crushers', cost: 'Medium', effort: 'Moderate', note: 'Required by CPCB at sites above 20,000 m² built-up; CAQM sets a minimum count by site area in NCR.' },
+  { name: 'Wind-breaking screens and 100 GSM nets', where: 'Site boundaries and stockpiles', cost: 'Low to medium', effort: 'Easy', note: 'Mandatory around construction sites in Delhi. Cuts wind speed at the source.' },
+  { name: 'Mechanised road sweeping', where: 'Paved city and industrial roads', cost: 'Medium', effort: 'Ongoing', note: 'Removes deposited dust before traffic resuspends it. A standing GRAP Stage I measure.' },
+  { name: 'Chemical dust suppressants', where: 'Long-term unpaved haul roads', cost: 'Medium', effort: 'Moderate', note: 'Salts or binders hold the surface longer than water. Check SPCB approval and run-off effects first.' },
 ];
 
 const STEPS = [
@@ -39,7 +43,7 @@ export const Solutions: React.FC = () => (
     <Card>
       <CardHeader className="p-5"><CardTitle className="text-base">Control options</CardTitle></CardHeader>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] text-sm">
+        <table className="w-full min-w-205 text-sm">
           <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
             {['Control', 'Best for', 'Relative cost', 'Effort', 'What to know'].map((h) => <th key={h} className="p-4 font-semibold">{h}</th>)}
           </tr></thead>
@@ -60,6 +64,7 @@ export const Solutions: React.FC = () => (
     <div className="flex flex-wrap gap-3">
       <Link to="/simulator"><Button className="gap-1.5">Test controls <ArrowRight className="h-4 w-4" /></Button></Link>
       <Link to="/cost"><Button variant="outline" className="gap-1.5">Estimate savings <ArrowRight className="h-4 w-4" /></Button></Link>
+      <Link to="/learn"><Button variant="ghost" className="gap-1.5">Rules and evidence <ArrowRight className="h-4 w-4" /></Button></Link>
     </div>
     <SourceNote>Cost and effort are relative guides. Get vendor quotes and confirm requirements with your State Pollution Control Board.</SourceNote>
   </div>

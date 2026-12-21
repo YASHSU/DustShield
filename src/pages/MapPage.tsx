@@ -5,7 +5,7 @@ import { InteractiveMap } from '../components/map/InteractiveMap';
 import { RatedRoute, RoutePlanner } from '../components/map/RoutePlanner';
 import { PageHeader, SourceNote } from '../components/common';
 import { Place } from '../api/navigationService';
-import { useLocationContext } from '../context/LocationContext';
+import { useLocationContext } from '../context/locationStore';
 import { useEnvironmentalData, useIndiaOverviewAQI } from '../hooks/useEnvironmentalData';
 
 export const MapPage: React.FC = () => {
@@ -31,7 +31,7 @@ export const MapPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader eyebrow="Map & Directions" title={isIndiaOverview ? 'India air quality map' : `${selectedCity.name} map and directions`} description="Explore city AQI, then find a driving route and compare the air quality along each option." />
       <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6">
-        <Card className="lg:max-h-[640px] lg:overflow-y-auto">
+        <Card className="lg:max-h-160 lg:overflow-y-auto">
           <CardContent className="p-5 space-y-4">
             <h2 className="flex items-center gap-2 text-base font-semibold"><Navigation className="h-4 w-4" aria-hidden="true" /> Get directions</h2>
             <RoutePlanner
@@ -46,7 +46,7 @@ export const MapPage: React.FC = () => {
             />
           </CardContent>
         </Card>
-        <Card className="h-[520px] lg:h-[640px] overflow-hidden p-1">
+        <Card className="h-130 lg:h-160 overflow-hidden p-1">
           <InteractiveMap
             center={center}
             zoom={zoom}
